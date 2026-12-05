@@ -1,5 +1,14 @@
 # Release Notes
 
+## v0.2.1 - 2026-12-05
+
+### What's Changed
+
+* fix: install the plugin from main again by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/6
+* ci: set the plugin version from the release tag by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/7
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.2.0...v0.2.1
+
 ## v0.2.0 - 2026-12-05
 
 ### What's Changed
