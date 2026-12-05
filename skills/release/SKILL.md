@@ -33,7 +33,8 @@ login only exists inside the workflow job (see coolify.md). Rolling back = dispa
 
 ## Deploy an external-image application
 
-Change the tag only if asked (`PATCH docker_registry_image_tag`), then deploy (`deploy` tool or
+Change the tag only if asked (`PATCH` `docker_registry_image_tag` and `git_commit_sha`, both set to the tag; see
+coolify.md), then deploy (`deploy` tool or
 `POST /deploy?uuid=...&force=false`) and poll the deployment until `finished`, `failed`, or `cancelled-by-user`.
 
 ## Auto deploy
