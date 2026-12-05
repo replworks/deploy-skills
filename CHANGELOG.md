@@ -1,1 +1,15 @@
 # Release Notes
+
+## v0.1.0 - 2026-12-05
+
+### What's Changed
+
+* ci: validate the plugin and publish releases to the marketplace by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/1
+* ci: update the changelog in the release workflow before the marketplace by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/2
+* docs: add status badges to the README by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/3
+
+### New Contributors
+
+* [@cable8mm](https://github.com/cable8mm) made their first contribution in https://github.com/replworks/deploy-skills/pull/1
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/commits/v0.1.0
