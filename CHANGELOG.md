@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.4.0 - 2026-12-05
+
+### What's Changed
+
+* feat: create and publish GitHub releases in the release skill by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/13
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.3.4...v0.4.0
+
 ## v0.3.4 - 2026-12-05
 
 ### What's Changed
