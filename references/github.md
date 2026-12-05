@@ -45,6 +45,21 @@ gh variable set AUTO_DEPLOY --repo <repo> --body false
 gh variable get AUTO_DEPLOY --repo <repo>
 ```
 
+## Creating a release
+
+```bash
+gh release list --repo <repo> --limit 5
+gh api repos/<repo>/releases/generate-notes -f tag_name=<tag> -f target_commitish=<default branch> \
+  -f previous_tag_name=<previous tag> --jq .body
+gh release create <tag> --repo <repo> --target <default branch> --title <tag> --generate-notes \
+  --notes-start-tag <previous tag>
+```
+
+- `generate-notes` creates nothing; it returns the body the GitHub UI's "Generate release notes" button writes.
+- `--notes-start-tag` makes the created body use the same previous tag as the preview.
+- `gh release create` creates a missing tag at `--target`'s latest commit, and publishes the release unless
+  `--draft` is given. Published releases trigger `release: published` workflows (deploy, CHANGELOG).
+
 ## Dispatching and watching
 
 ```bash
@@ -57,6 +72,10 @@ gh run watch <run id> --repo <repo> --exit-status
 - Runs are listed with event, ref, commit, status, conclusion, start time, and URL.
 
 ## Not yet observed (say so if it comes up)
+
+- `gh release create --generate-notes` run by this skill. Observed only: the `generate-notes` API (with
+  `previous_tag_name`) returned the same body as the GitHub UI in one repository. Not yet observed: the created
+  release's body matching that preview, and a CHANGELOG workflow on `release: published` running for it.
 
 - The Coolify deploy workflow on Linux self-hosted runners, and either workflow on GitHub-hosted runners. (The
   Workers workflow ran on a self-hosted Linux ARM64 runner; see cloudflare.md.)

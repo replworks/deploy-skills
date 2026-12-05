@@ -1,6 +1,6 @@
 ---
 name: release
-description: Deploy an application or Worker that was set up with the setup skill - dispatch its deploy workflow for a release tag or the default branch, deploy an external-image Coolify application, roll back to an earlier tag, toggle auto deploy, and show deployment history. Use when the user asks to deploy, redeploy, roll back, or check a deployment.
+description: Release and deploy an application or Worker that was set up with the setup skill - create and publish a GitHub release with generated notes, dispatch its deploy workflow for a release tag or the default branch, deploy an external-image Coolify application, roll back to an earlier tag, toggle auto deploy, and show deployment history. Use when the user asks to make, create, cut, or publish a release, or to deploy, redeploy, roll back, or check a deployment.
 ---
 
 # Deploy and track releases
@@ -17,6 +17,30 @@ References: [coolify.md](../../references/coolify.md), [github.md](../../referen
   (Workers). The Coolify workflow lists its application UUIDs in the `for application in ...` line.
 - From a Coolify application or project name: find it with `search_resources`, then read its image
   (`ghcr.io/<owner>/<repo>[-app]` means built from that repository).
+
+## Create and publish a release
+
+Only when the user asks for a release. Never pick the tag yourself.
+
+1. Read the previous release and the default branch: `gh release list --repo <repo> --limit 5` and
+   `gh repo view <repo> --json defaultBranchRef`. Suggest the next tag from the previous one (e.g. `v1.11.8` ->
+   `v1.11.9`, `v1.12.0`, or `v2.0.0`) and ask the user for the tag.
+2. Preview the body without creating anything (same API as the "Generate release notes" button):
+   `gh api repos/<repo>/releases/generate-notes -f tag_name=<tag> -f target_commitish=<default branch>
+   -f previous_tag_name=<previous tag> --jq .body`.
+3. Show: repository, tag, target (default branch), title (= the tag), previous tag, and the body. Read
+   `AUTO_DEPLOY` (see Auto deploy) and say what publishing will do: with `true`, it starts the deploy workflow at once;
+   otherwise the release's run is `skipped` and deploying is a separate dispatch (next section). Get one yes.
+4. `gh release create <tag> --repo <repo> --target <default branch> --title <tag> --generate-notes
+   --notes-start-tag <previous tag>`. A tag that does not exist yet is created at the target's latest commit; an
+   existing tag is used as it is and `--target` is ignored.
+5. Report the release URL. With `AUTO_DEPLOY=true`, find the release's run (`gh run list ... --event release`) and
+   watch and report it as in step 3-4 of the next section. With anything else, offer the dispatch at the new tag.
+
+The release is published, so workflows on `release: published` run as for a release made in the GitHub UI (e.g. an
+`update-changelog` workflow that writes the body into CHANGELOG.md). Do not pass `--draft` or `--prerelease`
+unless asked: the deploy workflow templates do not filter prereleases, so a published prerelease deploys too while
+auto deploy is on.
 
 ## Deploy a built application or a Worker
 
