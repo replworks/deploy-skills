@@ -64,6 +64,21 @@ Documented (https://coolify.io/docs/applications/deployments/rolling-updates), n
 - If an API field for the stop grace period or container naming is not found (`coolify_help`, `get_application`),
   ask the user to set it in the application's Advanced > Operations.
 
+## Changing the port of a running application
+
+Observed on 2026-12-06 (Coolify 4.7.10), during an outage:
+
+- `PATCH /applications/{uuid}` with a new `ports_exposes` / `health_check_port` does not regenerate the stored
+  `custom_labels`. `traefik.http.services.*.loadbalancer.server.port` keeps the old port, and the next deployment
+  answers 502. Fix: base64-decode `custom_labels` (`get_application`), change every old port, `PATCH` them back
+  base64-encoded, then redeploy. Check the labels after any port change, before deploying.
+- When the proxy labels change, Coolify removes the old container "without waiting" instead of a rolling update. If
+  the old image ignores its stop signal (e.g. a `php:*-apache` base inherits `STOPSIGNAL SIGWINCH`, which supervisord
+  as PID 1 ignores), the old container stays up for the whole stop grace period, and the site answered 503 meanwhile
+  (the cause of the 503 is inferred, not proven). Before a port change, read the old image's stop signal
+  (`docker inspect --format '{{.Config.StopSignal}}'`) and plan a short outage window: a temporarily short grace
+  period, or the user stopping the old container by hand.
+
 ## Deploying
 
 - `POST /deploy?uuid=<app>&force=false` (`GET` answers 405). Returns `deployments[0].deployment_uuid`.
