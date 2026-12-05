@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.3.0 - 2026-12-05
+
+### What's Changed
+
+* feat: base the Laravel template on FrankenPHP by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/8
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.2.1...v0.3.0
+
 ## v0.2.1 - 2026-12-05
 
 ### What's Changed
