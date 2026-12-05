@@ -1,0 +1,21 @@
+# Reference Caddyfile for a Laravel image on FrankenPHP. Copy to docker/Caddyfile in the project.
+# HTTP only on :8080 as www-data; TLS ends at Coolify's proxy (and Cloudflare, if proxied).
+{
+	skip_install_trust
+	auto_https off
+	frankenphp
+}
+
+:8080 {
+	root /app/public
+	encode zstd br gzip
+
+	# The image's default Caddyfile serves dotfiles under public/ (e.g. /.htaccess); hide them.
+	@hidden {
+		path */.*
+		not path /.well-known/*
+	}
+	respond @hidden 404
+
+	php_server
+}
