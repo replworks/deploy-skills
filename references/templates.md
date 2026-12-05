@@ -28,7 +28,7 @@ as `www-data`, from `/app`, serving HTTP on 8080. Reference files: `templates/la
 (`Dockerfile.runtime`, `Caddyfile`, `supervisord.conf`, `entrypoint.sh`).
 
 Observed on 2026-12-05 with Docker 29 on arm64 (an etern build with the reference files, MySQL 8.0, two containers
-sharing the storage volume; not through Coolify): `/up` 200; supervisord ran web, `queue:work`, `schedule:work`;
+sharing a volume at `/app/storage`; not through Coolify): `/up` 200; supervisord ran web, `queue:work`, `schedule:work`;
 `public/storage -> /app/storage/app/public` served an upload from the volume, also from the second container;
 `/.htaccess` 404; with both containers running, each minute's `onOneServer()` task ran once and the other container
 logged "Skipping ... already ran on another server"; `docker stop` of one container took 3 s with exit code 0 (web,
@@ -44,7 +44,7 @@ silently, and never deploy an image that fails a required item.
 | Requirement                                                                 | Why                                              |
 | --------------------------------------------------------------------------- | ------------------------------------------------ |
 | `WORKDIR /app`, `USER www-data`, `SERVER_NAME=:8080`, `EXPOSE 8080`          | port and paths below                             |
-| `php artisan storage:link` at build, and in the entrypoint when missing      | `public/storage` must point at the storage volume |
+| `php artisan storage:link` at build, and in the entrypoint when missing      | `public/storage` -> `/app/storage/app/public`, in the volume |
 | supervisord programs: web (`frankenphp run`), `queue:work`, `schedule:work`  | scheduler and worker run with the site           |
 | each program `stopsignal=TERM` with a `stopwaitsecs`                         | in-flight requests and jobs finish on stop       |
 | `pcntl` extension                                                           | `queue:work` handles TERM between jobs           |
@@ -56,12 +56,52 @@ silently, and never deploy an image that fails a required item.
 
 - Port `8080`; health check enabled, path `/up`, port 8080. Without a Coolify health check Coolify treats a started
   container as ready, before migrations and caches are done.
-- Persistent storage: name `storage`, mount path `/app/storage`. Uploads on the `public` disk live there, behind the
-  `public/storage` link. The volume is filled from the image only when it is first created; later images do not
-  change it.
+- Persistent storage: name `storage`, mount path `/app/storage/app` (see "Storage" below).
 - Stop Grace Period: larger than the largest `stopwaitsecs` (reference: 60 -> set 75). Default is 30 seconds.
 - No post-deployment command: the entrypoint already migrates.
 - Rolling update prerequisites: see coolify.md.
+
+### Storage
+
+Laravel's `storage/app` holds files the application creates (the `public` and `local` disks); `storage/framework`
+and `storage/logs` hold files the framework recreates. Only `storage/app` is kept:
+
+- Mount `/app/storage/app`. Public uploads (`storage/app/public`, behind the `public/storage` link) and private files
+  (`storage/app/private`) survive deployments, and both containers share them during a rolling update. The volume is
+  filled from the image (with its owner, `www-data`) only when it is first created; later images do not change it.
+  `Storage` creates missing directories on write; code that writes with `storage_path()` directly calls
+  `File::ensureDirectoryExists()` first.
+- Not `/app/storage`: compiled Blade views are named by a hash of the template's path relative to the app, so the
+  old and new images use the same file names. In a shared `storage/framework/views`, the containers overwrite each
+  other's views during the overlap, and an old view can stay in use after the deployment (Laravel source:
+  `Illuminate\View\Compilers\Compiler::getCompiledPath`, `isExpired`).
+- Files outside `storage/app` (`framework/`, `logs/`) start fresh in each container.
+
+Observed on 2026-12-05 (Docker 29, a named volume at `/app/storage/app`, two image versions, as `www-data`): the volume
+took the image's owner `www-data`; a write through `public/storage` and a file in `private/` survived into a container
+of the next image; a directory added under `storage/app` in the next image did not appear in the volume; a directory
+created at runtime did; `storage/framework` came from the next image.
+
+So these runtime settings must not use files. Check each in the plan, from the project's `.env.example` and
+`config/*.php` defaults; the values in Coolify are only visible to the user, so ask them to confirm. A value in Coolify
+overrides the image's `ENV`.
+
+| Setting                  | With `file`                                                | Propose                                   |
+| ------------------------ | ---------------------------------------------------------- | ----------------------------------------- |
+| `SESSION_DRIVER`         | every deployment signs everyone out                        | `database` (`sessions` table) or `redis`  |
+| `CACHE_STORE`            | cache and `onOneServer()` locks are per container          | `database` (`cache`, `cache_locks`) or `redis` |
+| `APP_MAINTENANCE_DRIVER` | `artisan down` affects one container and ends on deployment | `cache`, with `APP_MAINTENANCE_STORE` = the cache store |
+| `LOG_CHANNEL`            | logs stay in the container and are lost                    | `stderr` (shown in Coolify's logs)        |
+
+Laravel 11+ defaults sessions, cache, and queue to `database`; a new project usually needs only the last two. Each
+change is its own step in the plan.
+
+If the user keeps file sessions or a file cache, add a volume per directory instead, on one server only:
+`/app/storage/framework/sessions` and `/app/storage/framework/cache`, with `APP_MAINTENANCE_DRIVER=cache` and
+`APP_MAINTENANCE_STORE=file` (the `down` file itself cannot be a volume). File cache entries are removed only when
+read after expiry; tell the user the volume grows. Never mount `storage/framework/views` or `bootstrap/cache`.
+
+For more than one server, or no local disk at all, the direction is object storage (S3 or R2) for uploads.
 
 ### Application rules for a rolling update without downtime
 

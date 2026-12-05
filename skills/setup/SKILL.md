@@ -74,7 +74,8 @@ Each numbered item is one step. Skip the ones that do not apply.
 6. **Set environment variables** per application (including DB / Redis values from steps 2-3).
 7. **Enable rolling update** per application.
 8. **Set template extras** per templates.md (Laravel: health check `/up` on 8080, `storage` volume at
-   `/app/storage`, stop grace period above the largest `stopwaitsecs`; check the rolling update prerequisites in
+   `/app/storage/app`, runtime settings that must not use files (see templates.md "Storage"), stop grace period
+   above the largest `stopwaitsecs`; check the rolling update prerequisites in
    coolify.md). Changes to the project's Dockerfile, entrypoint, or supervisord config from the template's checklist
    go into the same PR as the workflow.
 9. **Commit deploy workflow** `.github/workflows/release.yml` per repository with built applications,
@@ -97,7 +98,7 @@ creating duplicates. The plan shows, per item, "keep", "change (from -> to)", or
 
 - **Coolify application:** reuse it; never register a second application for the same image or domain. Read its
   settings, deployment history, storages, and env keys, and compare with the template: image name, port, health
-  check (enabled, path), rolling update, post-deployment command, storages, application name. Each difference is its
+  check (enabled, path), rolling update, post-deployment command, storages (mount paths), application name. Each difference is its
   own "change" step. Report its current status (never deployed, running, failing) before changing anything.
 - **Workflow:** replace the existing deploy workflow at `.github/workflows/release.yml` with the filled template,
   keeping what the repository's rules require (e.g. the CI job, build arguments). Show the diff of the old and new

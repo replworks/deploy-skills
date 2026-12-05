@@ -7,7 +7,7 @@ set -e
 
 cd /app
 
-# The storage volume is mounted over /app/storage; recreate the public link if the image lacks it.
+# The storage volume is mounted at /app/storage/app; recreate the public link if the image lacks it.
 [ -L public/storage ] || php artisan storage:link --no-interaction
 
 php artisan migrate --force --no-interaction

@@ -20,7 +20,7 @@ COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/app-entrypoint
 
-# The public/storage link points at /app/storage/app/public, where the storage volume is mounted.
+# The public/storage link points at /app/storage/app/public, inside the storage volume mounted at /app/storage/app.
 RUN php artisan storage:link --no-interaction \
     && chown -R www-data:www-data /data/caddy /config/caddy
 
