@@ -107,6 +107,8 @@ creating duplicates. The plan shows, per item, "keep", "change (from -> to)", or
   settings, deployment history, storages, and env keys, and compare with the template: image name, port, health
   check (enabled, path), rolling update, post-deployment command, storages (mount paths), application name. Each difference is its
   own "change" step. Report its current status (never deployed, running, failing) before changing anything.
+  A port change also needs the stored proxy labels changed and may cause an outage on the next deployment; see
+  "Changing the port of a running application" in coolify.md and show both in the plan.
 - **Workflow:** replace the existing deploy workflow (`.github/workflows/release.yml` for Coolify,
   `.github/workflows/deploy.yml` for Workers) with the filled template, keeping what the repository's rules require
   (e.g. the CI job, build arguments). Show the diff of the old and new workflow; name every behavior the old one had
