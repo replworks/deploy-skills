@@ -49,6 +49,21 @@ Domains: an `https://` domain makes Coolify's Traefik proxy issue and renew a Le
 issuance needs the DNS record to point at the server and port 80/443 reachable). Without a domain Coolify generates an
 `sslip.io` address.
 
+## Rolling updates
+
+Documented (https://coolify.io/docs/applications/deployments/rolling-updates), not yet observed end to end:
+
+- Supported for Dockerfile and Docker Image applications, not Docker Compose.
+- Coolify starts the new container, waits for its health check (Coolify's, or the image's `HEALTHCHECK` when
+  Coolify's is off), waits the drain time (default 5 s, 0-300), then stops the old one with a stop grace period
+  (default 30 s, 1-3600). Without any health check a started container counts as ready.
+- These turn it off (old container stopped first): a port published on the host, container naming "Consistent name",
+  a custom container name, `--ip`/`--ip6`, preview deployments. Check each before promising no downtime.
+- Coolify says rolling updates do not guarantee zero downtime; shutdown handling and old/new compatibility are the
+  application's job (see templates.md for Laravel).
+- If an API field for the stop grace period or container naming is not found (`coolify_help`, `get_application`),
+  ask the user to set it in the application's Advanced > Operations.
+
 ## Deploying
 
 - `POST /deploy?uuid=<app>&force=false` (`GET` answers 405). Returns `deployments[0].deployment_uuid`.

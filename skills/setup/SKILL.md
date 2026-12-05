@@ -73,8 +73,10 @@ Each numbered item is one step. Skip the ones that do not apply.
    Built images use tag `latest` until the first deployment.
 6. **Set environment variables** per application (including DB / Redis values from steps 2-3).
 7. **Enable rolling update** per application.
-8. **Set template extras** per templates.md (Laravel: post-deployment command unless the image migrates on start,
-   then the `storage` volume at the image's app directory, if the app needs one).
+8. **Set template extras** per templates.md (Laravel: health check `/up` on 8080, `storage` volume at
+   `/app/storage`, stop grace period above the largest `stopwaitsecs`; check the rolling update prerequisites in
+   coolify.md). Changes to the project's Dockerfile, entrypoint, or supervisord config from the template's checklist
+   go into the same PR as the workflow.
 9. **Commit deploy workflow** `.github/workflows/release.yml` per repository with built applications,
    filled per templates.md. Show the filled `__BUILD__` / `__APPLICATIONS__` / `__RUNS_ON__` before committing.
 10. **Set GitHub secrets** `COOLIFY_URL`, `COOLIFY_TOKEN` on each such repository.

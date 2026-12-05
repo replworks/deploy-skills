@@ -2,15 +2,16 @@
 
 A template is a deployment scenario for one framework: its applications, each application's port and health check
 path, and the deploy workflow committed to the repository. **The project supplies its own Dockerfile.** A template
-never supplies, commits, or changes a Dockerfile. If a Coolify-target repository has no Dockerfile, stop and tell the
-user.
+never replaces it. Where a template has reference files (Laravel), compare the project's files with them and propose
+each change in the project's PR for the user to approve. If a Coolify-target repository has no Dockerfile, offer the
+reference files as a starting point or stop.
 
 Ports below are defaults. Always confirm against the project's Dockerfile (`EXPOSE`, the server command) and show the
 value to the user before registering.
 
 | Template        | Target            | Applications (name, port, health path) | Extra Coolify settings              | Workflow                  |
 | --------------- | ----------------- | -------------------------------------- | ----------------------------------- | ------------------------- |
-| Laravel         | Coolify           | `app`, 80, `/up`                       | post-deployment command, storage    | `coolify-release.yml`     |
+| Laravel         | Coolify           | `app`, 8080, `/up`                     | storage volume, stop grace period   | `coolify-release.yml`     |
 | Next.js         | Coolify           | `web`, 3000, `/`                       | -                                   | `coolify-release.yml`     |
 | Node            | Coolify           | `app`, 3000, `/`                       | -                                   | `coolify-release.yml`     |
 | Astro (Coolify) | Coolify           | `site`, 80, `/`                        | -                                   | `coolify-release.yml`     |
@@ -20,20 +21,60 @@ value to the user before registering.
 (*) Only applications built from a repository go into a deploy workflow. An application from an external image
 (image name + tag, e.g. `redis:7`) gets no workflow; it is deployed directly in Coolify.
 
-## Laravel extras
+## Laravel (FrankenPHP)
 
-Read the Dockerfile and its entrypoint first; the values below are defaults for an image whose app lives in
-`/var/www/html` and which does not migrate on its own.
+The baseline is a FrankenPHP image that runs the web server, the queue worker, and the scheduler under supervisord,
+as `www-data`, from `/app`, serving HTTP on 8080. Reference files: `templates/laravel-frankenphp/`
+(`Dockerfile.runtime`, `Caddyfile`, `supervisord.conf`, `entrypoint.sh`).
 
-- Post-deployment command (runs in the new container after each rolling update):
-  `php artisan migrate --force --no-interaction; [ -L public/storage ] || php artisan storage:link --no-interaction`.
-  **Skip it** when the image's entrypoint or start command already runs `migrate`; running it twice is wasted work and
-  can race the entrypoint.
-- Persistent storage: name `storage`, mount path `<app directory>/storage`, where the app directory is the image's
-  `WORKDIR` (or the `cd` in its entrypoint): `/var/www/html` for php-fpm/nginx images, often `/app` for FrankenPHP.
-  On first deploy the new empty named volume receives the image's `storage` content. Ask whether the app needs it at
-  all (logs to stderr and database sessions/cache need no volume; local uploads do).
-- `/up` is Laravel's built-in health route (Laravel 11+). If the project removed it, ask for another path.
+Observed on 2026-12-05 with Docker 29 on arm64 (an etern build with the reference files, MySQL 8.0, two containers
+sharing the storage volume; not through Coolify): `/up` 200; supervisord ran web, `queue:work`, `schedule:work`;
+`public/storage -> /app/storage/app/public` served an upload from the volume, also from the second container;
+`/.htaccess` 404; with both containers running, each minute's `onOneServer()` task ran once and the other container
+logged "Skipping ... already ran on another server"; `docker stop` of one container took 3 s with exit code 0 (web,
+scheduler, and worker stopped cleanly) while the other answered every request. Not yet observed: a Coolify rolling
+update with these settings, and a job longer than `stopwaitsecs`.
+
+### Image checklist
+
+Compare the project's Dockerfile, entrypoint, and supervisord config with the reference. Each missing item is a
+proposed change to the project's own files, made in the project's PR and approved by the user. Never change them
+silently, and never deploy an image that fails a required item.
+
+| Requirement                                                                 | Why                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| `WORKDIR /app`, `USER www-data`, `SERVER_NAME=:8080`, `EXPOSE 8080`          | port and paths below                             |
+| `php artisan storage:link` at build, and in the entrypoint when missing      | `public/storage` must point at the storage volume |
+| supervisord programs: web (`frankenphp run`), `queue:work`, `schedule:work`  | scheduler and worker run with the site           |
+| each program `stopsignal=TERM` with a `stopwaitsecs`                         | in-flight requests and jobs finish on stop       |
+| `pcntl` extension                                                           | `queue:work` handles TERM between jobs           |
+| entrypoint: `migrate --force`, then `optimize`, then `exec "$@"`             | runs before the container can become healthy     |
+| dotfiles under `public/` answer 404 (reference `Caddyfile`)                  | the image's default Caddyfile serves them        |
+| cache store with locks (`database` or `redis`)                              | `onOneServer()` during the rolling overlap       |
+
+### Coolify settings
+
+- Port `8080`; health check enabled, path `/up`, port 8080. Without a Coolify health check Coolify treats a started
+  container as ready, before migrations and caches are done.
+- Persistent storage: name `storage`, mount path `/app/storage`. Uploads on the `public` disk live there, behind the
+  `public/storage` link. The volume is filled from the image only when it is first created; later images do not
+  change it.
+- Stop Grace Period: larger than the largest `stopwaitsecs` (reference: 60 -> set 75). Default is 30 seconds.
+- No post-deployment command: the entrypoint already migrates.
+- Rolling update prerequisites: see coolify.md.
+
+### Application rules for a rolling update without downtime
+
+Tell the user these once; they are code rules the plugin cannot enforce.
+
+- Migrations run while the old container still serves: they must work with the old code too (add a column now, drop
+  the old one in a later release).
+- During the overlap both containers run the scheduler: give every scheduled task `->onOneServer()` (and
+  `->withoutOverlapping()` for long ones). A closure task needs `->name('...')` before `->onOneServer()`, or every
+  artisan command, including the image build's `package:discover`, fails.
+- Jobs must be safe to retry: a job still running when the grace period ends is killed and retried.
+- `/up` only proves the app boots. If the site needs the database to answer, say so; a stricter health route is the
+  project's choice.
 
 ## Astro (Coolify)
 

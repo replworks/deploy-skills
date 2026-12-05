@@ -1,0 +1,32 @@
+# Reference runtime stage for a Laravel image on FrankenPHP. Not a complete Dockerfile: the project's build stages
+# (composer install, asset build) produce /app. Compare the project's final stage with this one.
+FROM dunglas/frankenphp:1-php8.5
+
+# Add the PHP extensions the project needs, e.g. pdo_mysql, redis, intl, pcntl (queue:work signal handling).
+RUN install-php-extensions pdo_mysql pcntl \
+    && apt-get update && apt-get install -y --no-install-recommends supervisor curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Fixed, non-secret production settings only; Coolify sets everything else at runtime.
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    SERVER_NAME=:8080
+
+COPY --from=build --chown=www-data:www-data /app /app
+COPY docker/Caddyfile /etc/caddy/Caddyfile
+COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/app-entrypoint
+
+# The public/storage link points at /app/storage/app/public, where the storage volume is mounted.
+RUN php artisan storage:link --no-interaction \
+    && chown -R www-data:www-data /data/caddy /config/caddy
+
+USER www-data
+
+EXPOSE 8080
+
+ENTRYPOINT ["app-entrypoint"]
+CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]
