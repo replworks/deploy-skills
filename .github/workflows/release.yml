@@ -19,7 +19,7 @@ jobs:
       TAG: ${{ github.event.release.tag_name }}
     steps:
       - name: Check the tag against plugin.json at the tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name }}
       - run: |
@@ -31,7 +31,7 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Point the marketplace at the release
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
       - run: |

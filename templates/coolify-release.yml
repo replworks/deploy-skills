@@ -31,7 +31,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SERVER_UUID: __SERVER_UUID__
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The version: the release tag, the dispatched tag, or sha- and the commit's first 12 characters.
       - name: Choose the version
         env:
