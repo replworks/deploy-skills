@@ -12,9 +12,11 @@ Use the `gh` CLI (authenticated as the user). Observed with a personal access to
 
 ## Committing the workflow
 
-Commit through a normal clone or `gh api -X PUT repos/<repo>/contents/<path>` (include the current file `sha` when
-replacing). Commit message: `ci: add the release workflow`. Ask before pushing to the default branch if the
-repository protects it; open a PR instead when required.
+Follow the repository's own process (its `AGENTS.md` / `CLAUDE.md`: branch, PR, review, commit identities) when it
+has one. Otherwise commit through a normal clone or `gh api -X PUT repos/<repo>/contents/<path>` (include the current
+file `sha` when replacing), and ask before pushing to the default branch if the repository protects it; open a PR
+instead when required. Commit message: `ci: add the release workflow` (Coolify) or `ci: add the deploy workflow`
+(Workers); `ci: replace ...` when adopting an existing one.
 
 ## Secrets
 
@@ -28,7 +30,8 @@ printenv COOLIFY_DEPLOY_TOKEN | gh secret set COOLIFY_TOKEN --repo <repo>
 - Coolify target: `COOLIFY_URL`, `COOLIFY_TOKEN` (a Coolify API token that may write applications, register
   server registries, and deploy). Ask the user which token to use; a dedicated deploy token is preferable to their
   personal one. If the value is not in the environment, ask the user to run the `gh secret set` command themselves.
-- Workers target: `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT` (the Worker name).
+- Workers target: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. The Worker name is not a secret: it is in the
+  Wrangler configuration file or in the workflow's deploy command.
 - Not yet observed: Actions secrets set with `gh secret set` under a classic token. Treat a failure as a real error,
   not a retry.
 
@@ -55,6 +58,7 @@ gh run watch <run id> --repo <repo> --exit-status
 
 ## Not yet observed (say so if it comes up)
 
-- The deploy workflow on Linux self-hosted or GitHub-hosted runners.
+- The Coolify deploy workflow on Linux self-hosted runners, and either workflow on GitHub-hosted runners. (The
+  Workers workflow ran on a self-hosted Linux ARM64 runner; see cloudflare.md.)
 - Tokens limited to selected repositories, organization-owned tokens, organizations enforcing SAML SSO.
 - The runner must reach the Coolify URL; nothing checks this before a deployment.

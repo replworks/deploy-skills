@@ -31,6 +31,14 @@ References: [coolify.md](../../references/coolify.md), [github.md](../../referen
 Never change a built application's tag directly in Coolify to a tag that is not already on the server: the GHCR
 login only exists inside the workflow job (see coolify.md). Rolling back = dispatching the workflow at the older tag.
 
+A dispatch runs the workflow file as it is at that ref. Before dispatching an older tag, read the workflow at that
+tag (`gh api repos/<repo>/contents/<workflow path>?ref=<tag> -H "Accept: application/vnd.github.raw"`):
+
+- No `workflow_dispatch` trigger, or no workflow file: the dispatch answers 422. Tell the user; that tag cannot be
+  redeployed this way.
+- Required `workflow_dispatch` inputs (e.g. an older hand-written workflow with a `tag` input): pass them with
+  `-f <name>=<value>`, show them in the step-2 summary, and say the run uses the old workflow, not the template.
+
 ## Deploy an external-image application
 
 Change the tag only if asked (`PATCH` `docker_registry_image_tag` and `git_commit_sha`, both set to the tag; see

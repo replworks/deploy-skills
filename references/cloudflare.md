@@ -24,8 +24,13 @@ Use Wrangler only inside a project that has a Wrangler configuration file.
 - One API call lists every Worker of the account with created/modified times; a missing Worker reads as not found.
 - Address: `https://<worker>.<account workers.dev subdomain>.workers.dev`, answering only when workers.dev is enabled
   for that Worker (disabled -> 404; the list does not say which).
-- The Workers deploy token (`CF_API_TOKEN` secret) needs Workers Scripts edit on the account. Ask the user to create
-  it in the dashboard and set it with `gh secret set` themselves; never paste token values into chat.
+- The Workers deploy token (`CLOUDFLARE_API_TOKEN` secret) needs Workers Scripts edit on the account. Ask the user
+  to create it in the dashboard and set it with `gh secret set` themselves; never paste token values into chat. The
+  secret names match the environment variables Wrangler reads, so repositories that already deploy with
+  `wrangler-action` usually have them.
 - A Worker does not exist until the first workflow run deploys it.
-- Not yet observed: the deploy workflow with `cloudflare/wrangler-action@v4`, which installs Wrangler v4 by default.
-  Only `@v3` was observed. Check the first Worker deployment's run log and tell the user the result.
+- `cloudflare/wrangler-action@v4` with `command: deploy` and a `wrangler.jsonc` (assets directory, custom domain
+  route): observed on 2026-12-03 (repl.net, self-hosted Linux ARM64 runner in Docker). It installed Wrangler 4.164.0,
+  uploaded the changed assets, and deployed the Worker and its triggers. Not yet observed: the flag form
+  (`--name`/`--assets`/`--compatibility-date`) without a configuration file; check that first run's log and tell the
+  user the result.

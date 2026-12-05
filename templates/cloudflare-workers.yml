@@ -2,9 +2,11 @@
 # Builds the site at the run's ref and deploys the Worker with wrangler. It runs for a manual dispatch, and for a
 # published release only while the AUTO_DEPLOY variable is true (auto deploy).
 #
-# Placeholder, written as _ _RUNS_ON_ _ without spaces (replace before committing):
-#   RUNS_ON  runner labels, e.g. self-hosted or ubuntu-latest
-# Repository secrets used: CF_API_TOKEN, CF_ACCOUNT_ID, CF_WORKERS_PROJECT (the Worker name)
+# Placeholders, written as _ _NAME_ _ without spaces (replace before committing):
+#   RUNS_ON         runner labels, e.g. [self-hosted] or ubuntu-latest
+#   DEPLOY_COMMAND  wrangler command: `deploy` when the repository has a Wrangler configuration file, otherwise
+#                   `deploy --name <worker> --assets ./dist --compatibility-date <YYYY-MM-DD>`
+# Repository secrets used: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 # Commit at: .github/workflows/deploy.yml
 name: deploy
 on:
@@ -15,6 +17,8 @@ jobs:
   deploy:
     if: github.event_name != 'release' || vars.AUTO_DEPLOY == 'true'
     runs-on: __RUNS_ON__
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,12 +28,14 @@ jobs:
         run: |
           if [ -f pnpm-lock.yaml ]; then
             npx --yes pnpm install --frozen-lockfile && npx --yes pnpm run build
+          elif [ -f package-lock.json ]; then
+            npm ci && npm run build
           else
             npm install && npm run build
           fi
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
         with:
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          command: deploy --name ${{ secrets.CF_WORKERS_PROJECT }} --assets ./dist --compatibility-date 2026-11-01
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: __DEPLOY_COMMAND__
