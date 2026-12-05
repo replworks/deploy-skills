@@ -71,7 +71,12 @@ Documented (https://coolify.io/docs/applications/deployments/rolling-updates), n
 - `GET /deployments/applications/{uuid}` lists an application's deployments with total count, each with status, start
   and finish times, image tag, and full log inline; page with `take`/`skip`. Prefer the MCP `list_deployments` /
   `get_deployment(include_log_summary=true)` which never return full logs.
-- To change a deployed version: `PATCH /applications/{uuid}` `{docker_registry_image_tag: <tag>}` then deploy.
+- To change a deployed version: `PATCH /applications/{uuid}` `{docker_registry_image_tag: <tag>, git_commit_sha: <tag>}`
+  then deploy.
+- `git_commit_sha` (default `HEAD`) is copied into each new deployment as its commit, shown in the Deployments list's
+  "Commit" column. For an image application Coolify's rollback deploys that commit as the image tag, so it must equal
+  the image tag (source, v4.7.10: `queue_application_deployment`, `ApplicationDeploymentJob::resolveDockerImageTag`;
+  allowed characters `^[a-zA-Z0-9][a-zA-Z0-9._\-/]*$`). Not yet observed in a deployment.
 
 ## Private GHCR images
 

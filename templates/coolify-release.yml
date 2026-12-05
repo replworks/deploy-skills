@@ -65,7 +65,8 @@ __BUILD__
             | api -X POST "$COOLIFY_URL/api/v1/servers/$SERVER_UUID/registries" --data @- >/dev/null
           deployments=()
           for application in __APPLICATIONS__; do
-            jq -n --arg t "$TAG" '{docker_registry_image_tag: $t}' \
+            # git_commit_sha is the deployment's "Commit" in Coolify, and the image tag Coolify's own rollback uses.
+            jq -n --arg t "$TAG" '{docker_registry_image_tag: $t, git_commit_sha: $t}' \
               | api -X PATCH "$COOLIFY_URL/api/v1/applications/$application" --data @- >/dev/null
             deployments+=("$(api -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$application&force=false" | jq -r '.deployments[0].deployment_uuid')")
           done
