@@ -53,6 +53,10 @@ jobs:
           export DOCKER_HOST="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
           export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"
           mkdir -p "$DOCKER_CONFIG"
+          # The CLI finds plugins such as buildx under DOCKER_CONFIG; without buildx, docker build falls back to the
+          # legacy builder, which rejects BuildKit syntax (COPY --chmod). Reuse the runner's plugins.
+          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -s "$HOME/.docker/cli-plugins" "$DOCKER_CONFIG/cli-plugins"; fi
+          docker buildx version
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 __BUILD__
           docker logout ghcr.io
