@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.3.2 - 2026-12-05
+
+### What's Changed
+
+* fix: mount only storage/app for Laravel by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/10
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.3.1...v0.3.2
+
 ## v0.3.1 - 2026-12-05
 
 ### What's Changed
