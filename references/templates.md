@@ -134,7 +134,12 @@ see "Existing deployments" in the setup skill before replacing it.
 - `__RUNS_ON__`: `[label, label, ...]`. The runner must reach the Coolify URL and have `docker`, `jq`, `curl`.
   Ask the user; do not guess. Observed working: self-hosted macOS ARM64. Not yet observed: Linux self-hosted and
   GitHub-hosted runners (tell the user it is unverified if they choose one). A self-hosted runner in an organization
-  runner group serves a public repository only if the group allows public repositories.
+  runner group serves a public repository only if the group allows public repositories. The runner needs the
+  buildx plugin: the workflow builds with a job-only `DOCKER_CONFIG` and links the runner's
+  `~/.docker/cli-plugins` into it, then checks `docker buildx version`. Observed on 2026-12-05 (filmo, self-hosted
+  macOS ARM64, Docker Desktop): without that link `docker buildx` is unknown, `docker build` falls back to the
+  legacy builder, and a Dockerfile with `COPY --chmod` fails; with it, buildx v0.39.0 builds and the deployment
+  finished.
 - `__SERVER_UUID__`: the Coolify server the applications were registered on.
 - `__BUILD__`: for each built application, two lines indented by exactly 10 spaces:
 
