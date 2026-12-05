@@ -6,8 +6,8 @@
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)](https://code.claude.com/docs/en/plugins)
 
 Claude Code plugin `deploy`: sets up and deploys already-implemented GitHub repositories to Coolify (images built by
-GitHub Actions and pushed to GHCR) or to Cloudflare Workers (Astro). It replaces the re-deploy web service; Coolify
-itself provides projects, deployment history, and teams.
+GitHub Actions and pushed to GHCR) or to Cloudflare Workers (Astro). Coolify itself provides projects, deployment
+history, and teams; this plugin standardizes the setup around them.
 
 ## Skills
 
@@ -57,7 +57,9 @@ Users install the latest **release**, not `main`.
 
 The `ci` workflow validates the manifests and the deploy workflow templates on every PR.
 
-## Compatibility with re-deploy
+## What a set-up repository gets
 
-Workflow paths (`.github/workflows/re-deploy-release.yml`, `.github/workflows/deploy.yml`), secret names, and the
-`RE_DEPLOY_AUTO` variable are unchanged, so repositories set up by re-deploy work as they are.
+| Target  | Workflow                        | Secrets                                            | Variable      |
+| ------- | ------------------------------- | -------------------------------------------------- | ------------- |
+| Coolify | `.github/workflows/release.yml` | `COOLIFY_URL`, `COOLIFY_TOKEN`                     | `AUTO_DEPLOY` |
+| Workers | `.github/workflows/deploy.yml`  | `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT` | `AUTO_DEPLOY` |

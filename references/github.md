@@ -13,7 +13,7 @@ Use the `gh` CLI (authenticated as the user). Observed with a personal access to
 ## Committing the workflow
 
 Commit through a normal clone or `gh api -X PUT repos/<repo>/contents/<path>` (include the current file `sha` when
-replacing). Commit message: `ci: add the re-deploy deploy workflow`. Ask before pushing to the default branch if the
+replacing). Commit message: `ci: add the release workflow`. Ask before pushing to the default branch if the
 repository protects it; open a PR instead when required.
 
 ## Secrets
@@ -29,17 +29,17 @@ printenv COOLIFY_DEPLOY_TOKEN | gh secret set COOLIFY_TOKEN --repo <repo>
   server registries, and deploy). Ask the user which token to use; a dedicated deploy token is preferable to their
   personal one. If the value is not in the environment, ask the user to run the `gh secret set` command themselves.
 - Workers target: `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT` (the Worker name).
-- Not yet observed: Actions secrets set with a classic token (setting secrets via `gh` was used by re-deploy through
-  the API; treat a failure as a real error, not a retry).
+- Not yet observed: Actions secrets set with `gh secret set` under a classic token. Treat a failure as a real error,
+  not a retry.
 
 ## Auto deploy variable
 
-`RE_DEPLOY_AUTO` (repository Actions variable). `true` -> publishing a release runs the deploy; anything else -> the
+`AUTO_DEPLOY` (repository Actions variable). `true` -> publishing a release runs the deploy; anything else -> the
 release's run is listed with conclusion `skipped`. Off unless the user turns it on.
 
 ```bash
-gh variable set RE_DEPLOY_AUTO --repo <repo> --body false
-gh variable get RE_DEPLOY_AUTO --repo <repo>
+gh variable set AUTO_DEPLOY --repo <repo> --body false
+gh variable get AUTO_DEPLOY --repo <repo>
 ```
 
 ## Dispatching and watching
