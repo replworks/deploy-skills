@@ -11,10 +11,10 @@
       "source": {
         "source": "github",
         "repo": "replworks/deploy-skills",
-        "ref": "v0.1.0"
+        "ref": "v0.2.0"
       },
       "description": "Set up and deploy GitHub repositories to Coolify or Cloudflare Workers.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }
