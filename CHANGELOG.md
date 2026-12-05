@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.3.4 - 2026-12-05
+
+### What's Changed
+
+* fix: adopt existing Workers deployments and keep the Wrangler config by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/12
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.3.3...v0.3.4
+
 ## v0.3.3 - 2026-12-05
 
 ### What's Changed
