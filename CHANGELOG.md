@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.2.0 - 2026-12-05
+
+### What's Changed
+
+* feat: name the workflow release.yml and adopt existing deployments by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/4
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.1.0...v0.2.0
+
 ## v0.1.0 - 2026-12-05
 
 ### What's Changed
