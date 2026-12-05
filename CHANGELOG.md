@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.4.1 - 2026-12-05
+
+### What's Changed
+
+* docs: document Coolify port-change pitfalls by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/14
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.4.0...v0.4.1
+
 ## v0.4.0 - 2026-12-05
 
 ### What's Changed
