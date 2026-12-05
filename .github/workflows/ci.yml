@@ -1,0 +1,25 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate the plugin and marketplace manifests
+        run: |
+          claude plugin validate .
+          claude plugin validate .claude-plugin/plugin.json
+      - name: Check the deploy workflow templates
+        run: |
+          pip install --quiet pyyaml
+          python3 scripts/check-templates.py

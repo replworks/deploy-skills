@@ -27,3 +27,5 @@ Use Wrangler only inside a project that has a Wrangler configuration file.
 - The Workers deploy token (`CF_API_TOKEN` secret) needs Workers Scripts edit on the account. Ask the user to create
   it in the dashboard and set it with `gh secret set` themselves; never paste token values into chat.
 - A Worker does not exist until the first workflow run deploys it.
+- Not yet observed: the deploy workflow with `cloudflare/wrangler-action@v4`, which installs Wrangler v4 by default.
+  Only `@v3` was observed. Check the first Worker deployment's run log and tell the user the result.

@@ -1,0 +1,52 @@
+# Publishing a release makes it the version users install.
+# 1. The release tag must be v<version> of .claude-plugin/plugin.json at the tagged commit; otherwise the run fails
+#    and nothing changes. Bump the version in a PR before releasing.
+# 2. The marketplace entry on main is pointed at that tag, so `claude plugin marketplace update` delivers exactly the
+#    released files, not whatever is on main.
+name: release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Check the tag against plugin.json at the tagged commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - run: |
+          set -euo pipefail
+          version="$(jq -r .version .claude-plugin/plugin.json)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag $TAG does not match plugin.json version $version (expected v$version)."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Point the marketplace at the release
+        uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: |
+          set -euo pipefail
+          jq --arg repo "$GITHUB_REPOSITORY" --arg tag "$TAG" --arg version "$VERSION" '
+            .plugins |= map(if .name == "deploy"
+              then .source = {source: "github", repo: $repo, ref: $tag} | .version = $version
+              else . end)
+          ' .claude-plugin/marketplace.json > "$RUNNER_TEMP/marketplace.json"
+          mv "$RUNNER_TEMP/marketplace.json" .claude-plugin/marketplace.json
+          if git diff --quiet; then
+            echo "The marketplace already points at $TAG."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore: release deploy $TAG"
+          git push origin HEAD:main
