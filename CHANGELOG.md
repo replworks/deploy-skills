@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.3.3 - 2026-12-05
+
+### What's Changed
+
+* fix: let the release build use the runner's buildx plugin by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/11
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.3.2...v0.3.3
+
 ## v0.3.2 - 2026-12-05
 
 ### What's Changed
