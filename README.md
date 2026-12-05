@@ -48,12 +48,12 @@ This plugin bundles the Coolify MCP server; disable a separate `coolify` plugin 
 ## Releasing
 
 Users install `main`; Claude Code picks up a change when the plugin's version changes. Merge to `main` only what is
-ready to ship.
+ready to ship. The release tag sets the version; do not edit `version` in `.claude-plugin/plugin.json` by hand.
 
-1. In the PR that changes the plugin, bump `version` in `.claude-plugin/plugin.json` (semver).
-2. After it is merged, publish a GitHub release tagged `v<version>` (e.g. `v0.2.0`).
-3. The `release` workflow checks that the tag matches `plugin.json` at the tagged commit, then adds the release notes
-   to `CHANGELOG.md`. A mismatched tag fails the run and leaves the changelog unchanged.
+1. Merge the changes to `main`.
+2. Publish a GitHub release tagged `v<major>.<minor>.<patch>` (e.g. `v0.2.1`), newer than the current version.
+3. The `release` workflow checks the tag, adds the release notes to `CHANGELOG.md`, then writes the version into
+   `plugin.json` on `main`. An invalid or older tag fails the run and changes nothing.
 
 The `ci` workflow validates the manifests and the deploy workflow templates on every PR.
 

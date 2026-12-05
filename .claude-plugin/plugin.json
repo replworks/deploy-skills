@@ -5,5 +5,11 @@
   "author": {
     "name": "Samgu Lee"
   },
-  "keywords": ["coolify", "cloudflare", "github-actions", "deployment", "mcp"]
+  "keywords": [
+    "coolify",
+    "cloudflare",
+    "github-actions",
+    "deployment",
+    "mcp"
+  ]
 }
