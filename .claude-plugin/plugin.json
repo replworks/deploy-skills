@@ -1,0 +1,9 @@
+{
+  "name": "deploy",
+  "version": "0.1.0",
+  "description": "Set up and deploy GitHub repositories to Coolify (GHCR images) or Cloudflare Workers, with the Coolify MCP server bundled.",
+  "author": {
+    "name": "Samgu Lee"
+  },
+  "keywords": ["coolify", "cloudflare", "github-actions", "deployment", "mcp"]
+}

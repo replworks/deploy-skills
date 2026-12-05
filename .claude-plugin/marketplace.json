@@ -1,0 +1,15 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "deploy-skills",
+  "owner": {
+    "name": "Samgu Lee"
+  },
+  "description": "Deployment skills for Coolify and Cloudflare Workers.",
+  "plugins": [
+    {
+      "name": "deploy",
+      "source": "./",
+      "description": "Set up and deploy GitHub repositories to Coolify or Cloudflare Workers."
+    }
+  ]
+}

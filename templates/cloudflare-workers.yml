@@ -1,0 +1,35 @@
+# Deploy workflow for an Astro (static) site on Cloudflare Workers.
+# Builds the site at the run's ref and deploys the Worker with wrangler. It runs for a manual dispatch, and for a
+# published release only while the RE_DEPLOY_AUTO variable is true (auto deploy).
+#
+# Placeholder, written as _ _RUNS_ON_ _ without spaces (replace before committing):
+#   RUNS_ON  runner labels, e.g. self-hosted or ubuntu-latest
+# Repository secrets used: CF_API_TOKEN, CF_ACCOUNT_ID, CF_WORKERS_PROJECT (the Worker name)
+# Commit at: .github/workflows/deploy.yml
+name: deploy
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+jobs:
+  deploy:
+    if: github.event_name != 'release' || vars.RE_DEPLOY_AUTO == 'true'
+    runs-on: __RUNS_ON__
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            npx --yes pnpm install --frozen-lockfile && npx --yes pnpm run build
+          else
+            npm install && npm run build
+          fi
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: deploy --name ${{ secrets.CF_WORKERS_PROJECT }} --assets ./dist --compatibility-date 2026-11-01

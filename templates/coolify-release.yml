@@ -1,0 +1,83 @@
+# Deploy workflow for Coolify image applications.
+# Builds the images from this repository's Dockerfiles at the run's ref, pushes them to GHCR, logs the Coolify server
+# in to GHCR with this job's token, and deploys that version in Coolify. It runs for a manual dispatch, and for a
+# published release only while the RE_DEPLOY_AUTO variable is true (auto deploy).
+#
+# Placeholders, each written as _ _NAME_ _ without spaces (replace all before committing):
+#   RUNS_ON       runner labels, e.g. [self-hosted, macOS, ARM64] or [ubuntu-latest]
+#   SERVER_UUID   Coolify server UUID the applications run on
+#   BUILD         one build + push pair per built application (see references/templates.md)
+#   APPLICATIONS  space-separated Coolify application UUIDs, in the same order as BUILD
+# Commit at: .github/workflows/re-deploy-release.yml
+name: re-deploy deploy
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: re-deploy-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name != 'release' || vars.RE_DEPLOY_AUTO == 'true'
+    runs-on: __RUNS_ON__
+    timeout-minutes: 30
+    env:
+      COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SERVER_UUID: __SERVER_UUID__
+    steps:
+      - uses: actions/checkout@v4
+      # The version: the release tag, the dispatched tag, or sha- and the commit's first 12 characters.
+      - name: Choose the version
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = release ]; then tag="$RELEASE_TAG"
+          elif [ "$REF_TYPE" = tag ]; then tag="$REF_NAME"
+          else tag="sha-$(git rev-parse HEAD | cut -c1-12)"; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "::notice title=version::$tag"
+      - name: Build and push the images
+        run: |
+          set -euo pipefail
+          # A job-only Docker config keeps the runner's own registry logins untouched.
+          export DOCKER_HOST="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"
+          mkdir -p "$DOCKER_CONFIG"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+__BUILD__
+          docker logout ghcr.io
+      - name: Deploy the release in Coolify
+        run: |
+          set -euo pipefail
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $COOLIFY_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          # The login lasts only as long as this job's token; Coolify pulls the images below while it is valid.
+          jq -n --arg u "$GITHUB_ACTOR" --arg p "$GH_TOKEN" '{registry: "ghcr.io", username: $u, password: $p}' \
+            | api -X POST "$COOLIFY_URL/api/v1/servers/$SERVER_UUID/registries" --data @- >/dev/null
+          deployments=()
+          for application in __APPLICATIONS__; do
+            jq -n --arg t "$TAG" '{docker_registry_image_tag: $t}' \
+              | api -X PATCH "$COOLIFY_URL/api/v1/applications/$application" --data @- >/dev/null
+            deployments+=("$(api -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$application&force=false" | jq -r '.deployments[0].deployment_uuid')")
+          done
+          failed=0
+          for deployment in "${deployments[@]}"; do
+            status=unknown
+            for attempt in $(seq 1 240); do
+              status="$(api "$COOLIFY_URL/api/v1/deployments/$deployment" | jq -r '.status')"
+              case "$status" in finished|failed|cancelled-by-user) break ;; esac
+              sleep 5
+            done
+            echo "Coolify deployment $deployment: $status"
+            [ "$status" = finished ] || failed=1
+          done
+          exit "$failed"
