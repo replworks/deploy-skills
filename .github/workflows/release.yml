@@ -60,9 +60,10 @@ jobs:
       - name: Point the marketplace at the release
         run: |
           set -euo pipefail
-          jq --arg repo "$GITHUB_REPOSITORY" --arg tag "$TAG" --arg version "$VERSION" '
+          # A url source clones over HTTPS; a github source clones over SSH and fails without a GitHub SSH key.
+          jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" --arg tag "$TAG" --arg version "$VERSION" '
             .plugins |= map(if .name == "deploy"
-              then .source = {source: "github", repo: $repo, ref: $tag} | .version = $version
+              then .source = {source: "url", url: $url, ref: $tag} | .version = $version
               else . end)
           ' .claude-plugin/marketplace.json > "$RUNNER_TEMP/marketplace.json"
           mv "$RUNNER_TEMP/marketplace.json" .claude-plugin/marketplace.json

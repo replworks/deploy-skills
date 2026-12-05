@@ -9,8 +9,8 @@
     {
       "name": "deploy",
       "source": {
-        "source": "github",
-        "repo": "replworks/deploy-skills",
+        "source": "url",
+        "url": "https://github.com/replworks/deploy-skills.git",
         "ref": "v0.2.0"
       },
       "description": "Set up and deploy GitHub repositories to Coolify or Cloudflare Workers.",
