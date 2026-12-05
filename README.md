@@ -1,5 +1,10 @@
 # deploy-skills
 
+[![ci](https://github.com/replworks/deploy-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/replworks/deploy-skills/actions/workflows/ci.yml)
+[![release](https://github.com/replworks/deploy-skills/actions/workflows/release.yml/badge.svg)](https://github.com/replworks/deploy-skills/actions/workflows/release.yml)
+[![GitHub release](https://img.shields.io/github/v/release/replworks/deploy-skills)](https://github.com/replworks/deploy-skills/releases/latest)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)](https://code.claude.com/docs/en/plugins)
+
 Claude Code plugin `deploy`: sets up and deploys already-implemented GitHub repositories to Coolify (images built by
 GitHub Actions and pushed to GHCR) or to Cloudflare Workers (Astro). It replaces the re-deploy web service; Coolify
 itself provides projects, deployment history, and teams.
