@@ -24,16 +24,25 @@ nothing and publishes no release. The first deployment is the `release` skill.
 
 - [templates.md](../../references/templates.md) - template defaults, image names, filling the workflow
 - [coolify.md](../../references/coolify.md) - Coolify API fields, limits, GHCR, databases
-- [github.md](../../references/github.md) - repository, secrets, `RE_DEPLOY_AUTO`, dispatch
+- [github.md](../../references/github.md) - repository, secrets, `AUTO_DEPLOY`, dispatch
 - [cloudflare.md](../../references/cloudflare.md) - zones, DNS records, Workers
 - Workflows: [coolify-release.yml](../../templates/coolify-release.yml), [cloudflare-workers.yml](../../templates/cloudflare-workers.yml)
 
 ## 1. Gather (read only)
 
-1. Repository `owner/repo`. Read it with `gh`: default branch, Dockerfile(s), `package.json` / `composer.json`.
-   Suggest a template from what you find; the user decides.
-2. Target and template (see templates.md). Confirm ports and health paths against the Dockerfile.
-3. Coolify target:
+1. Repository `owner/repo`. Read it with `gh`: default branch, visibility, Dockerfile(s) with their `WORKDIR`,
+   `EXPOSE`, `ARG`, entrypoint and start command, `package.json` / `composer.json`. Suggest a template from what you
+   find; the user decides.
+2. Target and template (see templates.md). Confirm ports, health paths, storage paths, and whether the image already
+   migrates on start against the Dockerfile.
+3. The repository's own rules: read `AGENTS.md`, `CLAUDE.md`, and any docs they point to for deployment, CI, or
+   workflow requirements (e.g. "CI must run before a release build", a required workflow name, a database version).
+   Follow them; where they conflict with this skill, show the conflict and let the user decide. Change the
+   repository through its own process (branch, PR, review) and update its docs in the same change.
+4. Existing deployments: look for `.github/workflows/release.yml` or other workflows that build images or call
+   Coolify, Coolify applications already using the repository's image or domain (`search_resources`), and secrets or
+   variables already set. If any exist, follow "Existing deployments" below instead of creating new resources.
+5. Coolify target:
    - Coolify project: an existing one (list projects) or a new one (name, defaults to the repository name).
    - Server (ask when more than one usable server) and destination (Docker network; must match any database the
      app uses).
@@ -43,8 +52,8 @@ nothing and publishes no release. The first deployment is the `release` skill.
    - Options, each opt-in: Cloudflare DNS record (zone + subdomain), database (new Coolify database server, existing
      one, or prepared external host), cache store.
    - Which Coolify token goes into the `COOLIFY_TOKEN` secret.
-4. Workers target: Worker name, runner labels, Cloudflare account id; the user creates the `CF_API_TOKEN`.
-5. Auto deploy on or off (default off).
+6. Workers target: Worker name, runner labels, Cloudflare account id; the user creates the `CF_API_TOKEN`.
+7. Auto deploy on or off (default off).
 
 ## 2. Plan
 
@@ -64,11 +73,12 @@ Each numbered item is one step. Skip the ones that do not apply.
    Built images use tag `latest` until the first deployment.
 6. **Set environment variables** per application (including DB / Redis values from steps 2-3).
 7. **Enable rolling update** per application.
-8. **Set template extras** (Laravel: post-deployment command, then `storage` volume).
-9. **Commit deploy workflow** `.github/workflows/re-deploy-release.yml` per repository with built applications,
+8. **Set template extras** per templates.md (Laravel: post-deployment command unless the image migrates on start,
+   then the `storage` volume at the image's app directory, if the app needs one).
+9. **Commit deploy workflow** `.github/workflows/release.yml` per repository with built applications,
    filled per templates.md. Show the filled `__BUILD__` / `__APPLICATIONS__` / `__RUNS_ON__` before committing.
 10. **Set GitHub secrets** `COOLIFY_URL`, `COOLIFY_TOKEN` on each such repository.
-11. **Set `RE_DEPLOY_AUTO`** to `true` or `false`.
+11. **Set `AUTO_DEPLOY`** to `true` or `false`.
 
 External-image applications get no workflow; offer to deploy them with the `release` skill.
 
@@ -76,7 +86,26 @@ External-image applications get no workflow; offer to deploy them with the `rele
 
 1. **Commit deploy workflow** `.github/workflows/deploy.yml` from cloudflare-workers.yml with `__RUNS_ON__` filled.
 2. **Set GitHub secrets** `CF_API_TOKEN` (user runs it), `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT`.
-3. **Set `RE_DEPLOY_AUTO`**.
+3. **Set `AUTO_DEPLOY`**.
+
+## Existing deployments
+
+When the repository is already set up for deployment (by hand or by an earlier tool), adopt what exists instead of
+creating duplicates. The plan shows, per item, "keep", "change (from -> to)", or "remove".
+
+- **Coolify application:** reuse it; never register a second application for the same image or domain. Read its
+  settings, deployment history, storages, and env keys, and compare with the template: image name, port, health
+  check (enabled, path), rolling update, post-deployment command, storages, application name. Each difference is its
+  own "change" step. Report its current status (never deployed, running, failing) before changing anything.
+- **Workflow:** replace the existing deploy workflow at `.github/workflows/release.yml` with the filled template,
+  keeping what the repository's rules require (e.g. the CI job, build arguments). Show the diff of the old and new
+  workflow; name every behavior the old one had that the new one drops. Any other workflow that also builds or deploys
+  on a release must be removed or changed in the same PR, or one release deploys twice.
+- **Secrets and variables:** set `COOLIFY_URL`, `COOLIFY_TOKEN`, `AUTO_DEPLOY`. Remove secrets the old workflow used
+  only after the new workflow is merged, as their own step.
+- **Environment variables:** list missing keys the image needs (read its `ENV`, `.env.example`, and the project's
+  docs). Values the repository's rules reserve for the human (secrets, credentials) are set by the user; give the key
+  list, not values.
 
 ## 4. Report
 

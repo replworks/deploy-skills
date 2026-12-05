@@ -1,6 +1,6 @@
 ---
 name: release
-description: Deploy an application or Worker that was set up with the setup skill (or by re-deploy) - dispatch its deploy workflow for a release tag or the default branch, deploy an external-image Coolify application, roll back to an earlier tag, toggle auto deploy, and show deployment history. Use when the user asks to deploy, redeploy, roll back, or check a deployment.
+description: Deploy an application or Worker that was set up with the setup skill - dispatch its deploy workflow for a release tag or the default branch, deploy an external-image Coolify application, roll back to an earlier tag, toggle auto deploy, and show deployment history. Use when the user asks to deploy, redeploy, roll back, or check a deployment.
 ---
 
 # Deploy and track releases
@@ -13,7 +13,7 @@ References: [coolify.md](../../references/coolify.md), [github.md](../../referen
 
 ## Identify the target
 
-- From a repository: look for `.github/workflows/re-deploy-release.yml` (Coolify) or `.github/workflows/deploy.yml`
+- From a repository: look for `.github/workflows/release.yml` (Coolify) or `.github/workflows/deploy.yml`
   (Workers). The Coolify workflow lists its application UUIDs in the `for application in ...` line.
 - From a Coolify application or project name: find it with `search_resources`, then read its image
   (`ghcr.io/<owner>/<repo>[-app]` means built from that repository).
@@ -38,7 +38,7 @@ Change the tag only if asked (`PATCH docker_registry_image_tag`), then deploy (`
 
 ## Auto deploy
 
-Read: `gh variable get RE_DEPLOY_AUTO --repo <repo>`. Change only on request: `gh variable set ... --body true|false`.
+Read: `gh variable get AUTO_DEPLOY --repo <repo>`. Change only on request: `gh variable set ... --body true|false`.
 Say what it means: with `true`, publishing a release deploys it; otherwise the release's run shows as `skipped`.
 
 ## History

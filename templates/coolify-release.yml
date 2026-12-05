@@ -1,15 +1,15 @@
 # Deploy workflow for Coolify image applications.
 # Builds the images from this repository's Dockerfiles at the run's ref, pushes them to GHCR, logs the Coolify server
 # in to GHCR with this job's token, and deploys that version in Coolify. It runs for a manual dispatch, and for a
-# published release only while the RE_DEPLOY_AUTO variable is true (auto deploy).
+# published release only while the AUTO_DEPLOY variable is true (auto deploy).
 #
 # Placeholders, each written as _ _NAME_ _ without spaces (replace all before committing):
 #   RUNS_ON       runner labels, e.g. [self-hosted, macOS, ARM64] or [ubuntu-latest]
 #   SERVER_UUID   Coolify server UUID the applications run on
 #   BUILD         one build + push pair per built application (see references/templates.md)
 #   APPLICATIONS  space-separated Coolify application UUIDs, in the same order as BUILD
-# Commit at: .github/workflows/re-deploy-release.yml
-name: re-deploy deploy
+# Commit at: .github/workflows/release.yml
+name: release
 on:
   release:
     types: [published]
@@ -18,11 +18,11 @@ permissions:
   contents: read
   packages: write
 concurrency:
-  group: re-deploy-release
+  group: release
   cancel-in-progress: false
 jobs:
   release:
-    if: github.event_name != 'release' || vars.RE_DEPLOY_AUTO == 'true'
+    if: github.event_name != 'release' || vars.AUTO_DEPLOY == 'true'
     runs-on: __RUNS_ON__
     timeout-minutes: 30
     env:

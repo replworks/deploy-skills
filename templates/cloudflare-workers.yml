@@ -1,6 +1,6 @@
 # Deploy workflow for an Astro (static) site on Cloudflare Workers.
 # Builds the site at the run's ref and deploys the Worker with wrangler. It runs for a manual dispatch, and for a
-# published release only while the RE_DEPLOY_AUTO variable is true (auto deploy).
+# published release only while the AUTO_DEPLOY variable is true (auto deploy).
 #
 # Placeholder, written as _ _RUNS_ON_ _ without spaces (replace before committing):
 #   RUNS_ON  runner labels, e.g. self-hosted or ubuntu-latest
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 jobs:
   deploy:
-    if: github.event_name != 'release' || vars.RE_DEPLOY_AUTO == 'true'
+    if: github.event_name != 'release' || vars.AUTO_DEPLOY == 'true'
     runs-on: __RUNS_ON__
     steps:
       - uses: actions/checkout@v7
