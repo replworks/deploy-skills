@@ -1,8 +1,10 @@
-# Publishing a release records it. Users install main (the marketplace points at ./), and Claude Code picks up a
-# change when plugin.json's version changes, so bump the version in a PR before releasing.
-# 1. check:     the release tag must be v<version> of .claude-plugin/plugin.json at the tagged commit; otherwise the
-#               run fails and the changelog is not updated.
+# Publishing a release sets the plugin's version. Users install main (the marketplace points at ./), and Claude Code
+# picks up a change when plugin.json's version changes. The jobs run in order, so only one of them pushes to main at
+# a time:
+# 1. check:     the release tag must be v<major>.<minor>.<patch> and newer than plugin.json's version on main;
+#               otherwise the run fails and nothing changes.
 # 2. changelog: adds the release notes to CHANGELOG.md on the release's target branch (shared replworks workflow).
+# 3. version:   writes the tag's version into .claude-plugin/plugin.json on main.
 name: release
 on:
   release:
@@ -22,16 +24,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
-      - name: Check the tag against plugin.json at the tagged commit
+          ref: main
+      - name: Check the tag
         id: version
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          version="$(jq -r .version .claude-plugin/plugin.json)"
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::Release tag $TAG does not match plugin.json version $version (expected v$version)."
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Release tag $TAG is not v<major>.<minor>.<patch>."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          current="$(jq -r .version .claude-plugin/plugin.json)"
+          newest="$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -n1)"
+          if [ "$version" = "$current" ] || [ "$newest" != "$version" ]; then
+            echo "::error::Release $TAG must be newer than plugin.json's version $current on main."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -42,3 +50,25 @@ jobs:
     permissions:
       contents: write
 
+  version:
+    needs: [check, changelog]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      # Checked out after the changelog job, so main already has its commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Write the version into plugin.json
+        run: |
+          set -euo pipefail
+          jq --arg version "$VERSION" '.version = $version' .claude-plugin/plugin.json > "$RUNNER_TEMP/plugin.json"
+          mv "$RUNNER_TEMP/plugin.json" .claude-plugin/plugin.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore: release $TAG"
+          git push origin HEAD:main
