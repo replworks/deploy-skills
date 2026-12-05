@@ -8,13 +8,8 @@
   "plugins": [
     {
       "name": "deploy",
-      "source": {
-        "source": "github",
-        "repo": "replworks/deploy-skills",
-        "ref": "v0.2.0"
-      },
-      "description": "Set up and deploy GitHub repositories to Coolify or Cloudflare Workers.",
-      "version": "0.2.0"
+      "source": "./",
+      "description": "Set up and deploy GitHub repositories to Coolify or Cloudflare Workers."
     }
   ]
 }
