@@ -15,21 +15,38 @@ BUILD = "\n".join(
     ]
 )
 
-SAMPLES = {
-    "templates/coolify-release.yml": {
-        "__RUNS_ON__": "[self-hosted]",
-        "__SERVER_UUID__": "server1",
-        # The placeholder sits at column 0; the filled lines carry their own indentation.
-        "__BUILD__": BUILD,
-        "__APPLICATIONS__": "app1 app2",
-    },
-    "templates/cloudflare-workers.yml": {
-        "__RUNS_ON__": "ubuntu-latest",
-    },
-}
+# Each template is filled once per variant the setup skill can produce.
+SAMPLES = [
+    (
+        "templates/coolify-release.yml",
+        {
+            "__RUNS_ON__": "[self-hosted]",
+            "__SERVER_UUID__": "server1",
+            # The placeholder sits at column 0; the filled lines carry their own indentation.
+            "__BUILD__": BUILD,
+            "__APPLICATIONS__": "app1 app2",
+        },
+    ),
+    (
+        "templates/cloudflare-workers.yml",
+        {
+            "__RUNS_ON__": "ubuntu-latest",
+            # Repository with a Wrangler configuration file.
+            "__DEPLOY_COMMAND__": "deploy",
+        },
+    ),
+    (
+        "templates/cloudflare-workers.yml",
+        {
+            "__RUNS_ON__": "[self-hosted, docker, ARM64]",
+            # Repository without one.
+            "__DEPLOY_COMMAND__": "deploy --name my-site --assets ./dist --compatibility-date 2026-12-06",
+        },
+    ),
+]
 
 failed = False
-for path, values in SAMPLES.items():
+for path, values in SAMPLES:
     text = (ROOT / path).read_text()
     for placeholder, value in values.items():
         if text.count(placeholder) != 1:

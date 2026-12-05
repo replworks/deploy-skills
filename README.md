@@ -62,4 +62,4 @@ The `ci` workflow validates the manifests and the deploy workflow templates on e
 | Target  | Workflow                        | Secrets                                            | Variable      |
 | ------- | ------------------------------- | -------------------------------------------------- | ------------- |
 | Coolify | `.github/workflows/release.yml` | `COOLIFY_URL`, `COOLIFY_TOKEN`                     | `AUTO_DEPLOY` |
-| Workers | `.github/workflows/deploy.yml`  | `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT` | `AUTO_DEPLOY` |
+| Workers | `.github/workflows/deploy.yml`  | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`    | `AUTO_DEPLOY` |

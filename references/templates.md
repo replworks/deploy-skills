@@ -153,6 +153,25 @@ see "Existing deployments" in the setup skill before replacing it.
   `--build-arg BUILD_IMAGE="<image>:$TAG"`). Never pass secrets as build arguments.
 - `__APPLICATIONS__`: the Coolify application UUIDs, space-separated, same order.
 
+## Filling `cloudflare-workers.yml`
+
+Commit the filled file at `.github/workflows/deploy.yml`. If the repository already has a workflow at that path,
+see "Existing deployments" in the setup skill before replacing it.
+
+- `__RUNS_ON__`: runner labels, as for `coolify-release.yml` (ask; do not guess). Observed working: self-hosted Linux
+  ARM64 in Docker (`[self-hosted, docker, ARM64]`).
+- `__DEPLOY_COMMAND__`:
+  - The repository has a Wrangler configuration file (`wrangler.json`, `wrangler.jsonc`, `wrangler.toml`): `deploy`.
+    The file is the only source of the Worker's name, assets directory, compatibility date, and routes; flags would
+    override some of its values and not others. Check that its assets directory is the build output (`./dist` for
+    Astro).
+  - No configuration file: `deploy --name <worker> --assets ./dist --compatibility-date <YYYY-MM-DD>`, with the
+    Worker name the user chose and the setup date. Suggest adding a Wrangler configuration file instead when the user
+    needs routes or a custom domain.
+- The build step runs `npm ci` when `package-lock.json` exists, `pnpm install --frozen-lockfile` for
+  `pnpm-lock.yaml`, otherwise `npm install`; then the `build` script. Confirm the repository's `build` script
+  produces the assets directory.
+
 ### Optional: run CI before building
 
 If the repository has a reusable CI workflow (`on: workflow_call`), or its rules require CI on the release ref, add a
@@ -176,3 +195,5 @@ Allowed characters (these values are written into the workflow, so reject anythi
 - UUIDs: `[A-Za-z0-9]+`
 - tags: `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`
 - build argument names: `[A-Za-z_][A-Za-z0-9_]*`
+- Worker name: `[a-z0-9][a-z0-9-]{0,62}`
+- compatibility date: `[0-9]{4}-[0-9]{2}-[0-9]{2}`

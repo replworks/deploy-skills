@@ -39,9 +39,11 @@ nothing and publishes no release. The first deployment is the `release` skill.
    workflow requirements (e.g. "CI must run before a release build", a required workflow name, a database version).
    Follow them; where they conflict with this skill, show the conflict and let the user decide. Change the
    repository through its own process (branch, PR, review) and update its docs in the same change.
-4. Existing deployments: look for `.github/workflows/release.yml` or other workflows that build images or call
-   Coolify, Coolify applications already using the repository's image or domain (`search_resources`), and secrets or
-   variables already set. If any exist, follow "Existing deployments" below instead of creating new resources.
+4. Existing deployments: look for `.github/workflows/release.yml`, `.github/workflows/deploy.yml`, or other
+   workflows that build images, call Coolify, or run Wrangler; Coolify applications already using the repository's
+   image or domain (`search_resources`); a Wrangler configuration file; and secrets or variables already set
+   (`gh secret list`, `gh variable list`). If any exist, follow "Existing deployments" below instead of creating new
+   resources.
 5. Coolify target:
    - Coolify project: an existing one (list projects) or a new one (name, defaults to the repository name).
    - Server (ask when more than one usable server) and destination (Docker network; must match any database the
@@ -52,8 +54,12 @@ nothing and publishes no release. The first deployment is the `release` skill.
    - Options, each opt-in: Cloudflare DNS record (zone + subdomain), database (new Coolify database server, existing
      one, or prepared external host), cache store.
    - Which Coolify token goes into the `COOLIFY_TOKEN` secret.
-6. Workers target: Worker name, runner labels, Cloudflare account id; the user creates the `CF_API_TOKEN`.
-7. Auto deploy on or off (default off).
+6. Workers target: runner labels, Cloudflare account id, and whether the repository has a Wrangler configuration
+   file (`wrangler.json`, `wrangler.jsonc`, `wrangler.toml`). With one, the Worker's name, assets, compatibility date,
+   and routes come from that file; without one, ask for the Worker name. The user creates the
+   `CLOUDFLARE_API_TOKEN`.
+7. Auto deploy on or off. Default off for a new deployment; for an existing one, default to what it does now (a
+   workflow that deploys every published release means on).
 
 ## 2. Plan
 
@@ -87,8 +93,9 @@ External-image applications get no workflow; offer to deploy them with the `rele
 
 ## 3. Execute - Cloudflare Workers target
 
-1. **Commit deploy workflow** `.github/workflows/deploy.yml` from cloudflare-workers.yml with `__RUNS_ON__` filled.
-2. **Set GitHub secrets** `CF_API_TOKEN` (user runs it), `CF_ACCOUNT_ID`, `CF_WORKERS_PROJECT`.
+1. **Commit deploy workflow** `.github/workflows/deploy.yml` from cloudflare-workers.yml with `__RUNS_ON__` and
+   `__DEPLOY_COMMAND__` filled per templates.md. Show the filled values before committing.
+2. **Set GitHub secrets** `CLOUDFLARE_API_TOKEN` (user runs it), `CLOUDFLARE_ACCOUNT_ID`.
 3. **Set `AUTO_DEPLOY`**.
 
 ## Existing deployments
@@ -100,12 +107,20 @@ creating duplicates. The plan shows, per item, "keep", "change (from -> to)", or
   settings, deployment history, storages, and env keys, and compare with the template: image name, port, health
   check (enabled, path), rolling update, post-deployment command, storages (mount paths), application name. Each difference is its
   own "change" step. Report its current status (never deployed, running, failing) before changing anything.
-- **Workflow:** replace the existing deploy workflow at `.github/workflows/release.yml` with the filled template,
-  keeping what the repository's rules require (e.g. the CI job, build arguments). Show the diff of the old and new
-  workflow; name every behavior the old one had that the new one drops. Any other workflow that also builds or deploys
-  on a release must be removed or changed in the same PR, or one release deploys twice.
-- **Secrets and variables:** set `COOLIFY_URL`, `COOLIFY_TOKEN`, `AUTO_DEPLOY`. Remove secrets the old workflow used
-  only after the new workflow is merged, as their own step.
+- **Workflow:** replace the existing deploy workflow (`.github/workflows/release.yml` for Coolify,
+  `.github/workflows/deploy.yml` for Workers) with the filled template, keeping what the repository's rules require
+  (e.g. the CI job, build arguments). Show the diff of the old and new workflow; name every behavior the old one had
+  that the new one drops (e.g. a required `tag` input on manual runs, a release that always deploys). Any other
+  workflow that also builds or deploys on a release must be removed or changed in the same PR, or one release deploys
+  twice.
+- **Worker (Workers target):** keep the existing Worker and its Wrangler configuration file; the new workflow deploys
+  with `command: deploy` so that file stays the only source of the Worker's settings. Read the Worker's recent deploy
+  runs and report their result before changing anything.
+- **Secrets and variables:** set the target's secrets and `AUTO_DEPLOY` (see "Auto deploy" in step 1: an existing
+  deployment keeps its current behavior). Reuse a secret that already has the right name instead of asking for its
+  value again. Remove secrets the old workflow used only after the new workflow is merged, as their own step.
+- **Older tags:** a manual run executes the workflow file at the ref it runs on. Tags made before the new workflow
+  still carry the old one; tell the user how they are redeployed (see the release skill).
 - **Environment variables:** list missing keys the image needs (read its `ENV`, `.env.example`, and the project's
   docs). Values the repository's rules reserve for the human (secrets, credentials) are set by the user; give the key
   list, not values.
