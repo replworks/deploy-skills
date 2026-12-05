@@ -46,8 +46,9 @@ Users install the latest **release**, not `main`.
 
 1. In the PR that changes the plugin, bump `version` in `.claude-plugin/plugin.json` (semver).
 2. After it is merged, publish a GitHub release tagged `v<version>` (e.g. `v0.2.0`).
-3. The `release` workflow checks that the tag matches `plugin.json` at the tagged commit, then points the marketplace
-   entry on `main` at that tag. A mismatched tag fails the run and changes nothing.
+3. The `release` workflow checks that the tag matches `plugin.json` at the tagged commit, adds the release notes to
+   `CHANGELOG.md`, then points the marketplace entry on `main` at that tag. A mismatched tag fails the run and changes
+   nothing.
 
 The `ci` workflow validates the manifests and the deploy workflow templates on every PR.
 
