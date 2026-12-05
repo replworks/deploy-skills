@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.3.1 - 2026-12-05
+
+### What's Changed
+
+* fix: record the release version as the Coolify deployment commit by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/9
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.3.0...v0.3.1
+
 ## v0.3.0 - 2026-12-05
 
 ### What's Changed
