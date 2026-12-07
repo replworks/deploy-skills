@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.5.1 - 2026-12-07
+
+### What's Changed
+
+* docs: record Worker template observations from a NAS deployment by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/16
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.5.0...v0.5.1
+
 ## v0.5.0 - 2026-12-07
 
 ### What's Changed
