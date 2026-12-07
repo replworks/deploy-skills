@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.5.0 - 2026-12-07
+
+### What's Changed
+
+* feat: add a Worker template for Coolify applications without HTTP by [@cable8mm](https://github.com/cable8mm) in https://github.com/replworks/deploy-skills/pull/15
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.4.1...v0.5.0
+
 ## v0.4.1 - 2026-12-05
 
 ### What's Changed
