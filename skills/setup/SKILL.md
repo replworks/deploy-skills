@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up deployment for an already-implemented GitHub repository - Coolify image applications built by a GitHub Actions workflow and pushed to GHCR (Laravel, Next.js, Node, Astro, Custom), or an Astro site on Cloudflare Workers. Use when the user wants to deploy a new project, register a repository in Coolify, or add a deploy workflow. Creates and prepares; never deploys.
+description: Set up deployment for an already-implemented GitHub repository - Coolify image applications built by a GitHub Actions workflow and pushed to GHCR (Laravel, Next.js, Node, Astro, Worker, Custom), or an Astro site on Cloudflare Workers. Use when the user wants to deploy a new project, register a repository in Coolify, or add a deploy workflow. Creates and prepares; never deploys.
 ---
 
 # Set up deployment for a repository
@@ -78,8 +78,9 @@ Each numbered item is one step. Skip the ones that do not apply.
 5. **Register Coolify application** `<name>` per application, as an image application, `instant_deploy: false`.
    Built images use tag `latest` until the first deployment.
 6. **Set environment variables** per application (including DB / Redis values from steps 2-3).
-7. **Enable rolling update** per application.
-8. **Set template extras** per templates.md (Laravel: health check `/up` on 8080, `storage` volume at
+7. **Enable rolling update** per application, except Worker (it turns it off; see templates.md "Worker").
+8. **Set template extras** per templates.md (Worker: health check off, container naming "Consistent name",
+   stop grace period, storage volume or host directory; Laravel: health check `/up` on 8080, `storage` volume at
    `/app/storage/app`, runtime settings that must not use files (see templates.md "Storage"), stop grace period
    above the largest `stopwaitsecs`; check the rolling update prerequisites in
    coolify.md). Changes to the project's Dockerfile, entrypoint, or supervisord config from the template's checklist
