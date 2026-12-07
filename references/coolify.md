@@ -13,6 +13,12 @@ Never print the token.
   user which server when there is more than one usable one.
 - A server is usable only when Coolify reports a Docker version and an empty validation log; the usable flag alone
   is not reliable.
+- A server connected as a non-root user: each deployment runs `chown -h <user>:<user>` on
+  `/data/coolify/applications/<uuid>`, so the server needs a group with the same name as that user. Observed on
+  2026-12-07 on a Synology NAS, where users belong to `users`: the first deployment failed with
+  `chown: invalid group: '<user>:<user>'` and passed after the group was created
+  (`sudo /usr/syno/sbin/synogroup --add <user> <user>`; elsewhere `groupadd` + `usermod -aG`). Check it before the
+  first deployment (`id <user>` over SSH) and let the user create the group.
 
 ## Projects and environments
 
@@ -46,6 +52,17 @@ Then, per application, each as its own step:
    except Worker, which turns it off (templates.md "Worker").
 3. Template extras (Laravel): `PATCH /applications/{uuid}` with `{post_deployment_command: ...}`, then
    `POST /applications/{uuid}/storages` with `{type: "persistent", name, mount_path}`.
+
+Storages (observed on 2026-12-07):
+
+- A Coolify volume: `{type: "persistent", name, mount_path}`. It does not take a host path (`host_path: This field
+  is not allowed`).
+- A host directory: `{type: "file", is_directory: true, fs_path: <absolute path on the server>, mount_path}`. The
+  directory's existing content is kept and visible in the container.
+
+Environment variables are read when the container is created: after adding, changing, or removing one, `restart`
+(MCP `control`) recreates the container with the new values; no new deployment is needed (observed on 2026-12-07).
+Coolify also keeps a preview copy of each variable (`is_preview: true`); delete both when removing one.
 
 Domains: an `https://` domain makes Coolify's Traefik proxy issue and renew a Let's Encrypt certificate (documented;
 issuance needs the DNS record to point at the server and port 80/443 reachable). Without a domain Coolify generates an
