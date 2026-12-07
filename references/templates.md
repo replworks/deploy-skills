@@ -140,21 +140,25 @@ the user.
 
 - No domain: create with `autogenerate_domain: false`, and no `domains`.
 - Port: the create call requires `ports_exposes`. Pass the image's `EXPOSE` if it has one, otherwise `80`; nothing
-  listens on it and no domain routes to it. Not yet observed: an image application whose process listens on no port.
+  listens on it and no domain routes to it. Observed on 2026-12-07: a process that listens on no port deploys and
+  runs; the port is not published on the host.
 - Health check: `health_check_enabled: false`. Coolify's check is an HTTP request. The image's `HEALTHCHECK`, if any,
   is used instead.
 - No rolling update. Two containers of a worker overlap during a rolling update: both run the same jobs, both write
   the same storage, and both hold the same outbound connection (two Slack Socket Mode connections both receive each
   command). Turn it off with container naming "Consistent name" (coolify.md "Rolling updates"), so Coolify stops the
   old container before starting the new one. Each deployment then has a short gap with no worker running; tell the
-  user. Not yet observed: whether the API sets it; otherwise ask the user to set it in Advanced > Operations.
+  user. The API sets it: `PATCH /applications/{uuid}` `{is_consistent_container_name_enabled: true}`. Observed on
+  2026-12-07: during a redeployment, sampled every second, at most one container ran (1 -> 0 -> 1).
 - Stop grace period: longer than the process needs to finish after SIGTERM (default 30 seconds). A process still
   running at the end is killed.
 - Storage, chosen by the user:
   - a persistent volume (`type: persistent`, name + mount path), kept by Coolify; or
-  - a host directory (`fs_path` = absolute path on the server, e.g. a NAS share, + mount path), when the data must be
-    reachable outside Coolify. The directory must exist and be writable by the image's user. Not yet observed: a
-    host directory mount on a NAS.
+  - a host directory (`type: file`, `is_directory: true`, `fs_path` = absolute path on the server such as a NAS
+    share, and a mount path), when the data must be reachable outside Coolify. The directory must exist and be
+    writable by the image's user. Observed on 2026-12-07 on a Synology NAS: existing data was kept and the worker
+    kept writing to it. A `persistent` storage does not take a host path (coolify.md "Storages").
+- Server user: a server connected as a non-root user needs a group of the same name (coolify.md "Limits and reads").
 - No post-deployment command.
 
 ## Astro (Coolify)
