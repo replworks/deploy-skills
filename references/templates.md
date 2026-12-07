@@ -16,6 +16,7 @@ value to the user before registering.
 | Node            | Coolify           | `app`, 3000, `/`                       | -                                   | `coolify-release.yml`     |
 | Astro (Coolify) | Coolify           | `site`, 80, `/`                        | -                                   | `coolify-release.yml`     |
 | Custom          | Coolify           | user-defined, one or more              | per application                     | `coolify-release.yml` (*) |
+| Worker          | Coolify           | `worker`, no port, no HTTP health path | no rolling update, storage, stop grace period | `coolify-release.yml` |
 | Astro (Workers) | Cloudflare Worker | Worker named by the user               | -                                   | `cloudflare-workers.yml`  |
 
 (*) Only applications built from a repository go into a deploy workflow. An application from an external image
@@ -115,6 +116,46 @@ Tell the user these once; they are code rules the plugin cannot enforce.
 - Jobs must be safe to retry: a job still running when the grace period ends is killed and retried.
 - `/up` only proves the app boots. If the site needs the database to answer, say so; a stricter health route is the
   project's choice.
+
+## Worker
+
+A long-running process that serves no HTTP: a collector, a queue consumer, a bot over an outbound connection (e.g.
+Slack Socket Mode). It runs as exactly one container. Use it when the Dockerfile exposes no port, or its command is
+not a web server.
+
+### Image checklist
+
+Compare the project's Dockerfile with these. Each missing item is a proposed change in the project's PR, approved by
+the user.
+
+| Requirement                                                              | Why                                                  |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| exec-form `ENTRYPOINT` / `CMD` (JSON array), the process itself as PID 1  | a shell form runs `sh` as PID 1, which does not pass SIGTERM on |
+| the process finishes or saves its work on SIGTERM, within the grace period | Coolify stops the old container before the new one starts |
+| logs to stdout / stderr                                                  | shown in Coolify's logs; files in the container are lost |
+| writes data only under the mounted path                                  | everything else is lost on each deployment           |
+| a `HEALTHCHECK` (optional)                                                | without one, a started container counts as running   |
+
+### Coolify settings
+
+- No domain: create with `autogenerate_domain: false`, and no `domains`.
+- Port: the create call requires `ports_exposes`. Pass the image's `EXPOSE` if it has one, otherwise `80`; nothing
+  listens on it and no domain routes to it. Not yet observed: an image application whose process listens on no port.
+- Health check: `health_check_enabled: false`. Coolify's check is an HTTP request. The image's `HEALTHCHECK`, if any,
+  is used instead.
+- No rolling update. Two containers of a worker overlap during a rolling update: both run the same jobs, both write
+  the same storage, and both hold the same outbound connection (two Slack Socket Mode connections both receive each
+  command). Turn it off with container naming "Consistent name" (coolify.md "Rolling updates"), so Coolify stops the
+  old container before starting the new one. Each deployment then has a short gap with no worker running; tell the
+  user. Not yet observed: whether the API sets it; otherwise ask the user to set it in Advanced > Operations.
+- Stop grace period: longer than the process needs to finish after SIGTERM (default 30 seconds). A process still
+  running at the end is killed.
+- Storage, chosen by the user:
+  - a persistent volume (`type: persistent`, name + mount path), kept by Coolify; or
+  - a host directory (`fs_path` = absolute path on the server, e.g. a NAS share, + mount path), when the data must be
+    reachable outside Coolify. The directory must exist and be writable by the image's user. Not yet observed: a
+    host directory mount on a NAS.
+- No post-deployment command.
 
 ## Astro (Coolify)
 
