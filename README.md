@@ -17,7 +17,7 @@ history, and teams; this plugin standardizes the setup around them.
 | `deploy:release` | Dispatches deployments for a tag or branch, deploys external images, rolls back, toggles auto deploy, shows history. |
 | `deploy:infra`   | Database servers, cache stores, application databases, server registration, DNS records. |
 
-Templates: Laravel, Next.js, Node, Astro (Coolify), Worker (no HTTP), Custom, Astro (Cloudflare Workers).
+Templates: Laravel, Django (web + optional worker from one image), Next.js, Node, Astro (Coolify), Worker (no HTTP), Custom, Astro (Cloudflare Workers).
 
 ## Requirements
 

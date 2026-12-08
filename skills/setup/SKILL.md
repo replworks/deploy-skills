@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up deployment for an already-implemented GitHub repository - Coolify image applications built by a GitHub Actions workflow and pushed to GHCR (Laravel, Next.js, Node, Astro, Worker, Custom), or an Astro site on Cloudflare Workers. Use when the user wants to deploy a new project, register a repository in Coolify, or add a deploy workflow. Creates and prepares; never deploys.
+description: Set up deployment for an already-implemented GitHub repository - Coolify image applications built by a GitHub Actions workflow and pushed to GHCR (Laravel, Django, Next.js, Node, Astro, Worker, Custom), or an Astro site on Cloudflare Workers. Use when the user wants to deploy a new project, register a repository in Coolify, or add a deploy workflow. Creates and prepares; never deploys.
 ---
 
 # Set up deployment for a repository
@@ -49,7 +49,8 @@ nothing and publishes no release. The first deployment is the `release` skill.
    - Server (ask when more than one usable server) and destination (Docker network; must match any database the
      app uses).
    - Per application: name, domain (optional), port, health path, environment variables. Custom: per application,
-     repository build (repo + Dockerfile path) or external image (image + tag).
+     repository build (repo + Dockerfile path) or external image (image + tag). Django: `web`, and whether a
+     `worker` application runs the same image (and its command).
    - Runner labels for the workflow (ask; see templates.md for what is verified).
    - Options, each opt-in: Cloudflare DNS record (zone + subdomain), database (new Coolify database server, existing
      one, or prepared external host), cache store.
@@ -78,15 +79,19 @@ Each numbered item is one step. Skip the ones that do not apply.
 5. **Register Coolify application** `<name>` per application, as an image application, `instant_deploy: false`.
    Built images use tag `latest` until the first deployment.
 6. **Set environment variables** per application (including DB / Redis values from steps 2-3).
-7. **Enable rolling update** per application, except Worker (it turns it off; see templates.md "Worker").
+7. **Enable rolling update** per application, except Worker and Django's `worker` (they turn it off; see
+   templates.md "Worker").
 8. **Set template extras** per templates.md (Worker: health check off, container naming "Consistent name",
    stop grace period, storage volume or host directory; Laravel: health check `/up` on 8080, `storage` volume at
    `/app/storage/app`, runtime settings that must not use files (see templates.md "Storage"), stop grace period
-   above the largest `stopwaitsecs`; check the rolling update prerequisites in
-   coolify.md). Changes to the project's Dockerfile, entrypoint, or supervisord config from the template's checklist
-   go into the same PR as the workflow.
+   above the largest `stopwaitsecs`; Django: `web` health check `/up` on 8000 (a path that answers 200 over plain
+   HTTP to `localhost`, exempt from the SSL redirect), stop grace period above gunicorn's `--graceful-timeout`,
+   runtime settings behind the proxy (see templates.md "Django"); Django `worker`: `APP_PROCESS=worker` and the
+   Worker settings; check the rolling update prerequisites in coolify.md). Changes to the project's Dockerfile,
+   entrypoint, settings, or supervisord config from the template's checklist go into the same PR as the workflow.
 9. **Commit deploy workflow** `.github/workflows/release.yml` per repository with built applications,
-   filled per templates.md. Show the filled `__BUILD__` / `__APPLICATIONS__` / `__RUNS_ON__` before committing.
+   filled per templates.md: one build pair per built image, every application running it in `__APPLICATIONS__`.
+   Show the filled `__BUILD__` / `__APPLICATIONS__` / `__RUNS_ON__` before committing.
 10. **Set GitHub secrets** `COOLIFY_URL`, `COOLIFY_TOKEN` on each such repository.
 11. **Set `AUTO_DEPLOY`** to `true` or `false`.
 

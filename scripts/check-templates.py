@@ -24,6 +24,7 @@ SAMPLES = [
             "__SERVER_UUID__": "server1",
             # The placeholder sits at column 0; the filled lines carry their own indentation.
             "__BUILD__": BUILD,
+            # One image deployed to two applications (Django web + worker): one build pair, two UUIDs.
             "__APPLICATIONS__": "app1 app2",
         },
     ),

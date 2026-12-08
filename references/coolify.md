@@ -39,17 +39,17 @@ Never print the token.
 | `docker_registry_image_name`   | GHCR image (see templates.md) or external image           |
 | `docker_registry_image_tag`    | `latest` for a built image not yet deployed; given tag for external images |
 | `ports_exposes`                | port, as a string                                         |
-| `health_check_enabled`         | `true` (Worker: `false`)                                  |
+| `health_check_enabled`         | `true` (Worker, Django `worker`: `false`)                 |
 | `health_check_path`            | template's path                                           |
 | `instant_deploy`               | `false` (creation never deploys)                          |
 | `domains`                      | optional, `https://<fqdn>` (comma-separated for several)  |
-| `autogenerate_domain`          | `false` for an application without a domain (Worker)      |
+| `autogenerate_domain`          | `false` for an application without a domain (Worker, Django `worker`) |
 
 Then, per application, each as its own step:
 
 1. Environment variables: `POST /applications/{uuid}/envs` with `{key, value, is_literal: true}` per variable.
 2. Rolling update: `PATCH /applications/{uuid}` with `{rolling_update_drain_seconds: 5}`. Every template uses it
-   except Worker, which turns it off (templates.md "Worker").
+   except Worker and Django's `worker`, which turn it off (templates.md "Worker").
 3. Template extras (Laravel): `PATCH /applications/{uuid}` with `{post_deployment_command: ...}`, then
    `POST /applications/{uuid}/storages` with `{type: "persistent", name, mount_path}`.
 
