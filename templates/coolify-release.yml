@@ -6,8 +6,8 @@
 # Placeholders, each written as _ _NAME_ _ without spaces (replace all before committing):
 #   RUNS_ON       runner labels, e.g. [self-hosted, macOS, ARM64] or [ubuntu-latest]
 #   SERVER_UUID   Coolify server UUID the applications run on
-#   BUILD         one build + push pair per built application (see references/templates.md)
-#   APPLICATIONS  space-separated Coolify application UUIDs, in the same order as BUILD
+#   BUILD         one build + push pair per built image (see references/templates.md)
+#   APPLICATIONS  space-separated UUIDs of the Coolify applications running the built images (two may share one)
 # Commit at: .github/workflows/release.yml
 name: release
 on:

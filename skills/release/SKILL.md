@@ -16,7 +16,8 @@ References: [coolify.md](../../references/coolify.md), [github.md](../../referen
 - From a repository: look for `.github/workflows/release.yml` (Coolify) or `.github/workflows/deploy.yml`
   (Workers). The Coolify workflow lists its application UUIDs in the `for application in ...` line.
 - From a Coolify application or project name: find it with `search_resources`, then read its image
-  (`ghcr.io/<owner>/<repo>[-app]` means built from that repository).
+  (`ghcr.io/<owner>/<repo>[-<slug>]` means built from that repository). Several applications can run one
+  image (Django `web` and `worker`); the workflow deploys all of them, so deploy the repository, not one application.
 
 ## Create and publish a release
 

@@ -2,7 +2,7 @@
 
 A template is a deployment scenario for one framework: its applications, each application's port and health check
 path, and the deploy workflow committed to the repository. **The project supplies its own Dockerfile.** A template
-never replaces it. Where a template has reference files (Laravel), compare the project's files with them and propose
+never replaces it. Where a template has reference files (Laravel, Django), compare the project's files with them and propose
 each change in the project's PR for the user to approve. If a Coolify-target repository has no Dockerfile, offer the
 reference files as a starting point or stop.
 
@@ -12,6 +12,7 @@ value to the user before registering.
 | Template        | Target            | Applications (name, port, health path) | Extra Coolify settings              | Workflow                  |
 | --------------- | ----------------- | -------------------------------------- | ----------------------------------- | ------------------------- |
 | Laravel         | Coolify           | `app`, 8080, `/up`                     | storage volume, stop grace period   | `coolify-release.yml`     |
+| Django          | Coolify           | `web`, 8000, `/up`; optional `worker` (same image, no port) | stop grace period; worker as in Worker | `coolify-release.yml` |
 | Next.js         | Coolify           | `web`, 3000, `/`                       | -                                   | `coolify-release.yml`     |
 | Node            | Coolify           | `app`, 3000, `/`                       | -                                   | `coolify-release.yml`     |
 | Astro (Coolify) | Coolify           | `site`, 80, `/`                        | -                                   | `coolify-release.yml`     |
@@ -117,6 +118,124 @@ Tell the user these once; they are code rules the plugin cannot enforce.
 - `/up` only proves the app boots. If the site needs the database to answer, say so; a stricter health route is the
   project's choice.
 
+## Django
+
+One image, built once per release, runs as up to two Coolify applications:
+
+- `web`: gunicorn on 8000 (the default port; confirm against the Dockerfile), with a domain. Only this application
+  runs `migrate`.
+- `worker` (optional, when the project runs background tasks): the task worker, e.g. django-tasks
+  `python manage.py db_worker`, Celery, or RQ, from the **same image** and the same tag. It never migrates and serves
+  no HTTP.
+
+Reference files: `templates/django/` (`Dockerfile`, `entrypoint.sh`). The entrypoint chooses the process from the
+`APP_PROCESS` environment variable (`web` by default, `worker`), set per application in Coolify. Coolify environment
+variables are an observed mechanism (coolify.md); overriding an image application's start command in Coolify (Custom
+Docker Options `--entrypoint`) is not yet observed. If a project already switches by start command (e.g. its
+Dockerfile says "worker: Coolify start command"), propose the `APP_PROCESS` switch in its PR, or verify the override
+on the first deployment before relying on it.
+
+Not yet observed: any Django deployment through Coolify, and the reference files have not been built. The first real
+deployment is planned for a Django 6.1 project with django-tasks (`DatabaseBackend` + `db_worker`) on MySQL 8.4,
+built on self-hosted Linux ARM64 runners for an arm64 Coolify server; record what it shows here.
+
+### One image, two applications
+
+- Image name: one built image, so `ghcr.io/<owner>/<repo>` (see "Image names"). Both applications are registered
+  with that image name and tag `latest`.
+- Workflow: `__BUILD__` holds **one** build + push pair (the image); `__APPLICATIONS__` lists **both** UUIDs, `web`
+  first. The workflow sets each listed application to the new tag and deploys it, so one build feeds both.
+- The workflow starts both deployments one after the other without waiting, so the new worker can start before the
+  new web container has migrated (and the old worker keeps running against the new schema until it is stopped).
+  Worker code must work with the schema before and after the release's migrations, the same rule as a rolling
+  update. Not yet observed: the order in which Coolify runs the two deployments.
+
+### Image checklist
+
+Compare the project's Dockerfile and entrypoint with the reference. Each missing item is a proposed change to the
+project's own files, made in the project's PR and approved by the user.
+
+| Requirement                                                                 | Why                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| `collectstatic --noinput` at build; WhiteNoise (or similar) serves them      | no separate static server; build needs no secrets or database |
+| gunicorn exec'd as PID 1 (exec-form `CMD`, or `exec` in the entrypoint)      | a shell as PID 1 does not pass SIGTERM on        |
+| gunicorn `--graceful-timeout` below the stop grace period                    | in-flight requests finish before the kill        |
+| the worker finishes or hands back its task on SIGTERM                        | Coolify stops the old worker before the new one starts; check the worker library's behavior |
+| web: `migrate --noinput` before gunicorn; worker: no migrate                 | one migrator; a failed migration keeps the old web container serving |
+| logs to stdout / stderr (`--access-logfile -`, `LOGGING` to console)          | shown in Coolify's logs                          |
+| non-root `USER`                                                             | the process cannot change the image              |
+| `curl` (or `wget`) in the runtime image                                      | Coolify's health check runs inside the container with one of them; `python:*-slim` has neither |
+| `mysqlclient`: `default-libmysqlclient-dev`, `pkg-config` (+ a compiler) at build; `libmariadb3` at runtime | the driver compiles at build and links at runtime |
+| `.dockerignore` excludes `.env`, `.venv`, local databases                    | secrets and local state stay out of the image    |
+
+### Health check
+
+Django has no built-in health route; the project adds one, e.g. `/up` returning 200 without touching the database
+(a stricter check that needs the database is the project's choice). Coolify's check is a plain HTTP request to
+`localhost:<port><path>` inside the container, so:
+
+- `SECURE_SSL_REDIRECT = True` answers it with 301 (no `X-Forwarded-Proto`, so the request is not secure). Exempt the
+  path: `SECURE_REDIRECT_EXEMPT = [r"^up$"]` (regexes against the path without its leading slash), or a middleware
+  answering it before `SecurityMiddleware`.
+- `Host: localhost` must be in `ALLOWED_HOSTS`, or Django answers 400.
+- Check both from the image before registering: `docker run` it, then
+  `docker exec <container> curl -fsS http://localhost:8000/up`.
+
+Not yet observed: Coolify's exact health check command for a Django image (documented as curl or wget inside the
+container).
+
+### Coolify settings
+
+`web`:
+
+- Port `8000`; health check enabled, path `/up`, port 8000. With it, a deployment whose container does not become
+  healthy (failed migration, bad settings) fails and the previous version keeps serving.
+- Domain `https://<fqdn>`.
+- Rolling update on (coolify.md).
+- Stop grace period above gunicorn's `--graceful-timeout` (reference: 30 -> set 45). Default is 30 seconds.
+- No post-deployment command: the entrypoint migrates.
+
+`worker` (the Worker template's settings, see "Worker"):
+
+- `APP_PROCESS=worker` (or the start command override, once verified).
+- No domain (`autogenerate_domain: false`); `ports_exposes` = the image's `EXPOSE` (8000), nothing listens on it.
+- Health check off (`health_check_enabled: false`).
+- No rolling update: container naming "Consistent name", so two workers never run the same tasks at once.
+- Stop grace period longer than the longest task needs to finish after SIGTERM.
+- No storage unless the worker writes files that must survive deployments.
+
+Both applications get the same runtime environment variables (database, secret key, third-party credentials); the
+worker needs everything the tasks use.
+
+### Runtime settings behind Coolify's proxy
+
+Check each in the plan, from the project's `settings.py` and how it reads the environment; the values in Coolify are
+only visible to the user, so ask them to confirm.
+
+| Setting                    | Value                                                      | Why                                         |
+| -------------------------- | ---------------------------------------------------------- | ------------------------------------------- |
+| `SECURE_PROXY_SSL_HEADER`  | `("HTTP_X_FORWARDED_PROTO", "https")`                      | Traefik terminates TLS; without it every request looks like HTTP and `SECURE_SSL_REDIRECT` loops |
+| `ALLOWED_HOSTS`            | the domain and `localhost`                                 | `localhost` for the health check            |
+| `CSRF_TRUSTED_ORIGINS`     | `https://<fqdn>`                                           | form posts over the proxy are refused otherwise |
+| `DEBUG`                    | off                                                        | never in production                         |
+| `SECRET_KEY`               | from an environment variable, set in Coolify               | never in the image or the repository        |
+| `DATABASE_URL`             | `mysql://<user>:<password>@<db-uuid>:3306/<db>` (dj-database-url) | one variable for the Coolify database; or the project's own `DB_*` names |
+| `SESSION_ENGINE`           | `db` or `cache` with a shared cache                        | `file` sessions sign everyone out on each deployment |
+| `CACHES`                   | database or Redis                                          | `LocMemCache` / `FileBasedCache` are per container |
+
+`SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, and HSTS are the project's choice; with
+`SECURE_SSL_REDIRECT` on, the health path needs the exemption above. Media uploads (`MEDIA_ROOT`) need a persistent
+volume on `web` (and on `worker` if it writes them), or object storage.
+
+### Application rules for a rolling update without downtime
+
+Tell the user these once; they are code rules the plugin cannot enforce.
+
+- Migrations run while the old `web` container still serves, and while the old or new worker runs: they must work
+  with the old code too (add a column now, drop the old one in a later release).
+- Tasks must be safe to retry: a task still running when the worker's grace period ends is killed.
+- `/up` only proves the app boots, unless the project makes it check the database.
+
 ## Worker
 
 A long-running process that serves no HTTP: a collector, a queue consumer, a bot over an outbound connection (e.g.
@@ -168,8 +287,11 @@ server listens on; 80 is only the default for nginx/Caddy images.
 
 ## Image names (GHCR)
 
-- One built application in the repository: `ghcr.io/<owner>/<repo>` (lowercase).
-- More than one: `ghcr.io/<owner>/<repo>-<application-slug>`.
+Count built images (Dockerfiles built), not applications: several applications can run one image (Django `web` and
+`worker`).
+
+- One built image in the repository: `ghcr.io/<owner>/<repo>` (lowercase).
+- More than one: `ghcr.io/<owner>/<repo>-<slug>`, the slug naming the image (e.g. the application it is for).
 
 ## Filling `coolify-release.yml`
 
@@ -186,7 +308,8 @@ see "Existing deployments" in the setup skill before replacing it.
   legacy builder, and a Dockerfile with `COPY --chmod` fails; with it, buildx v0.39.0 builds and the deployment
   finished.
 - `__SERVER_UUID__`: the Coolify server the applications were registered on.
-- `__BUILD__`: for each built application, two lines indented by exactly 10 spaces:
+- `__BUILD__`: for each built image (once, however many applications run it), two lines indented by exactly 10
+  spaces:
 
   ```text
             docker build -t "<image>:$TAG" -f '<dockerfile path>' --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
@@ -196,7 +319,10 @@ see "Existing deployments" in the setup skill before replacing it.
   Add `--platform linux/<arch>` when the runner's architecture differs from the Coolify server's, and
   `--build-arg NAME="value"` for build arguments the Dockerfile declares (read its `ARG` lines; e.g.
   `--build-arg BUILD_IMAGE="<image>:$TAG"`). Never pass secrets as build arguments.
-- `__APPLICATIONS__`: the Coolify application UUIDs, space-separated, same order.
+- `__APPLICATIONS__`: the UUIDs of every Coolify application that runs a built image, space-separated. Each gets the
+  run's tag and a deployment. An image shared by two applications (Django `web` + `worker`) has one build pair and
+  both UUIDs here, the application that migrates first. The number of UUIDs need not equal the number of build
+  pairs; each UUID appears once.
 
 ## Filling `cloudflare-workers.yml`
 
