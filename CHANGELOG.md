@@ -1,5 +1,17 @@
 # Release Notes
 
+## v0.6.0 - 2026-12-08
+
+### What's Changed
+
+* feat: add a Django template (web + optional worker from one image) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/deploy-skills/pull/17
+
+### New Contributors
+
+* [@replworks-bot](https://github.com/replworks-bot) made their first contribution in https://github.com/replworks/deploy-skills/pull/17
+
+**Full Changelog**: https://github.com/replworks/deploy-skills/compare/v0.5.1...v0.6.0
+
 ## v0.5.1 - 2026-12-07
 
 ### What's Changed
